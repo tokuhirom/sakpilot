@@ -190,10 +190,10 @@ func TestService_ApplicationVersionLifecycle(t *testing.T) {
 		CPU:                    1000,
 		Memory:                 512,
 		ScalingMode:            v1.ScalingModeManual,
-		FixedScale:             saclient.Ptr(int32(1)),
+		FixedScale:             new(int32(1)),
 		RegistryPasswordAction: v1.RegistryPasswordActionKeep,
 		EnvVars: []version.EnvironmentVariable{
-			{Key: "FOO", Value: saclient.Ptr("bar")},
+			{Key: "FOO", Value: new("bar")},
 		},
 	})
 	if err != nil {
@@ -288,7 +288,7 @@ func TestService_CreateApplicationVersion(t *testing.T) {
 		CPU:         1000,
 		Memory:      512,
 		ScalingMode: "manual",
-		FixedScale:  saclient.Ptr(int32(2)),
+		FixedScale:  new(int32(2)),
 		Image:       "nginx:latest",
 		ExposedPorts: []apprun.CreateExposedPortParams{
 			{
@@ -304,7 +304,7 @@ func TestService_CreateApplicationVersion(t *testing.T) {
 			},
 		},
 		EnvVars: []apprun.CreateEnvVarParams{
-			{Key: "FOO", Value: saclient.Ptr("bar")},
+			{Key: "FOO", Value: new("bar")},
 		},
 	})
 	if err != nil {
@@ -348,7 +348,7 @@ func TestService_DeleteApplicationVersion(t *testing.T) {
 		CPU:                    1000,
 		Memory:                 512,
 		ScalingMode:            v1.ScalingModeManual,
-		FixedScale:             saclient.Ptr(int32(1)),
+		FixedScale:             new(int32(1)),
 		RegistryPasswordAction: v1.RegistryPasswordActionKeep,
 	})
 	if err != nil {

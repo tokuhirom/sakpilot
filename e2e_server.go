@@ -490,7 +490,7 @@ func seedAppRunDedicated(endpoint string) error {
 		CPU:                    1000,
 		Memory:                 512,
 		ScalingMode:            dedicatedv1.ScalingModeManual,
-		FixedScale:             saclient.Ptr(int32(1)),
+		FixedScale:             new(int32(1)),
 		RegistryPasswordAction: dedicatedv1.RegistryPasswordActionKeep,
 	}); err != nil {
 		return err
