@@ -108,6 +108,9 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      # tagpr does not create the release (.tagpr has release = false). For a
+      # new non-prerelease release this action creates a draft, uploads every
+      # asset and publishes it last, as Immutable Releases requires.
       - name: Create Release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
