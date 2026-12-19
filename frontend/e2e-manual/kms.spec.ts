@@ -9,7 +9,7 @@ import { shot } from './helpers';
 //
 // シードデータ:
 //   - e2e-key-1:        表示確認・ローテーション/ステータス変更シナリオ用
-//   - e2e-doomed-key:   削除シナリオ用
+//   - e2e-doomed-key:   削除予約シナリオ用
 //   - e2e-editable-key: 編集シナリオ用
 //
 // 1つのtest内で連番のスクリーンショットを撮ることで、番号どおりの操作順序を保証する。
@@ -66,13 +66,16 @@ test('KMSマニュアル用スクリーンショット', async ({ page }) => {
   await page.getByRole('button', { name: '実行する' }).click();
   await expect(page.getByText('制限中')).toBeVisible();
 
-  // 07: 一覧に戻り、削除確認ダイアログ
+  // 07: 一覧に戻り、削除予約の確認ダイアログ
   await page.getByRole('link', { name: 'KMS' }).click();
   await expect(page).toHaveURL(/#\/e2e\/kms$/);
   const doomedCard = keyCard(page, 'e2e-doomed-key');
-  await doomedCard.getByRole('button', { name: '削除', exact: true }).click();
-  await expect(page.getByText('KMSキー「e2e-doomed-key」を削除しますか？')).toBeVisible();
+  await doomedCard.getByRole('button', { name: '削除予約', exact: true }).click();
+  await expect(page.getByText('KMSキー「e2e-doomed-key」の削除を予約しますか？')).toBeVisible();
   await shot(page, RESOURCE, '07-delete-confirm.png');
-  await page.getByRole('button', { name: '削除する' }).click();
-  await expect(doomedCard).toHaveCount(0, { timeout: 10_000 });
+  await page.getByRole('button', { name: '削除を予約する' }).click();
+
+  // 08: 削除予定になったカード
+  await expect(doomedCard.getByText('削除予定', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await shot(page, RESOURCE, '08-pending-destruction.png');
 });

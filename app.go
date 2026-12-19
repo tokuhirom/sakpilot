@@ -1954,12 +1954,13 @@ func (a *App) GetKMSKeys(profileName string) ([]kms.KeyInfo, error) {
 	return service.ListKeys(a.ctx)
 }
 
-func (a *App) DeleteKMSKey(profileName, keyId string) error {
+// ScheduleKMSKeyDestruction KMSキーの削除を予約する。KMSは即時削除できず、pendingDays(7〜90)日後に削除される
+func (a *App) ScheduleKMSKeyDestruction(profileName, keyId string, pendingDays int) error {
 	service, err := kms.NewService(profileName)
 	if err != nil {
 		return err
 	}
-	return service.DeleteKey(a.ctx, keyId)
+	return service.ScheduleKeyDestruction(a.ctx, keyId, pendingDays)
 }
 
 func (a *App) GetKMSKey(profileName, keyId string) (*kms.KeyInfo, error) {

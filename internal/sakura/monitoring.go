@@ -135,13 +135,13 @@ func (s *MonitoringService) ListLogs(ctx context.Context) ([]MSLogInfo, error) {
 	}
 
 	// ストレージ一覧
-	res, err := c.LogsStoragesList(ctx, v1.LogsStoragesListParams{})
+	res, err := c.ListLogStorages(ctx, v1.ListLogStoragesParams{})
 	if err != nil {
 		return nil, err
 	}
 
 	// ルーティング一覧も取得してマッピングする
-	routingsRes, err := c.LogsRoutingsList(ctx, v1.LogsRoutingsListParams{})
+	routingsRes, err := c.ListLogRoutings(ctx, v1.ListLogRoutingsParams{})
 	if err != nil {
 		// ルーティングが取れなくてもストレージ一覧は出す
 		routingsRes = &v1.PaginatedLogRoutingList{}
@@ -181,7 +181,7 @@ func (s *MonitoringService) CreateLogsStorage(ctx context.Context, name, descrip
 		req.Description = v1.NewOptString(description)
 	}
 
-	res, err := c.LogsStoragesCreate(ctx, req)
+	res, err := c.CreateLogStorage(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +210,7 @@ func (s *MonitoringService) UpdateLogsStorage(ctx context.Context, storageID, na
 		Description: v1.NewOptString(description),
 	})
 
-	res, err := c.LogsStoragesPartialUpdate(ctx, req, v1.LogsStoragesPartialUpdateParams{ResourceID: id})
+	res, err := c.PatchLogStorage(ctx, req, v1.PatchLogStorageParams{ResourceId: id})
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +234,7 @@ func (s *MonitoringService) DeleteLogsStorage(ctx context.Context, storageID str
 		return fmt.Errorf("invalid storage ID: %w", err)
 	}
 
-	return c.LogsStoragesDestroy(ctx, v1.LogsStoragesDestroyParams{ResourceID: id})
+	return c.DeleteLogStorage(ctx, v1.DeleteLogStorageParams{ResourceId: id})
 }
 
 func (s *MonitoringService) ListMetrics(ctx context.Context) ([]MSMetricInfo, error) {
@@ -244,13 +244,13 @@ func (s *MonitoringService) ListMetrics(ctx context.Context) ([]MSMetricInfo, er
 	}
 
 	// ストレージ一覧
-	res, err := c.MetricsStoragesList(ctx, v1.MetricsStoragesListParams{})
+	res, err := c.ListMetricStorages(ctx, v1.ListMetricStoragesParams{})
 	if err != nil {
 		return nil, err
 	}
 
 	// ルーティング一覧
-	routingsRes, err := c.MetricsRoutingsList(ctx, v1.MetricsRoutingsListParams{})
+	routingsRes, err := c.ListMetricRoutings(ctx, v1.ListMetricRoutingsParams{})
 	if err != nil {
 		routingsRes = &v1.PaginatedMetricsRoutingList{}
 	}
@@ -289,7 +289,7 @@ func (s *MonitoringService) CreateMetricsStorage(ctx context.Context, name, desc
 		req.Description = v1.NewOptString(description)
 	}
 
-	res, err := c.MetricsStoragesCreate(ctx, req)
+	res, err := c.CreateMetricStorage(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -318,7 +318,7 @@ func (s *MonitoringService) UpdateMetricsStorage(ctx context.Context, storageID,
 		Description: v1.NewOptString(description),
 	})
 
-	res, err := c.MetricsStoragesPartialUpdate(ctx, req, v1.MetricsStoragesPartialUpdateParams{ResourceID: id})
+	res, err := c.PatchMetricStorage(ctx, req, v1.PatchMetricStorageParams{ResourceId: id})
 	if err != nil {
 		return nil, err
 	}
@@ -342,7 +342,7 @@ func (s *MonitoringService) DeleteMetricsStorage(ctx context.Context, storageID 
 		return fmt.Errorf("invalid storage ID: %w", err)
 	}
 
-	return c.MetricsStoragesDestroy(ctx, v1.MetricsStoragesDestroyParams{ResourceID: id})
+	return c.DeleteMetricStorage(ctx, v1.DeleteMetricStorageParams{ResourceId: id})
 }
 
 func (s *MonitoringService) ListTraces(ctx context.Context) ([]MSTraceInfo, error) {
@@ -350,7 +350,7 @@ func (s *MonitoringService) ListTraces(ctx context.Context) ([]MSTraceInfo, erro
 	if err != nil {
 		return nil, err
 	}
-	res, err := c.TracesStoragesList(ctx, v1.TracesStoragesListParams{})
+	res, err := c.ListTraceStorages(ctx, v1.ListTraceStoragesParams{})
 	if err != nil {
 		return nil, err
 	}
@@ -379,7 +379,7 @@ func (s *MonitoringService) CreateTracesStorage(ctx context.Context, name, descr
 		req.Description = v1.NewOptString(description)
 	}
 
-	res, err := c.TracesStoragesCreate(ctx, req)
+	res, err := c.CreateTraceStorage(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -408,7 +408,7 @@ func (s *MonitoringService) UpdateTracesStorage(ctx context.Context, storageID, 
 		Description: v1.NewOptString(description),
 	})
 
-	res, err := c.TracesStoragesPartialUpdate(ctx, req, v1.TracesStoragesPartialUpdateParams{ResourceID: id})
+	res, err := c.PatchTraceStorage(ctx, req, v1.PatchTraceStorageParams{ResourceId: id})
 	if err != nil {
 		return nil, err
 	}
@@ -432,7 +432,7 @@ func (s *MonitoringService) DeleteTracesStorage(ctx context.Context, storageID s
 		return fmt.Errorf("invalid storage ID: %w", err)
 	}
 
-	return c.TracesStoragesDestroy(ctx, v1.TracesStoragesDestroyParams{ResourceID: id})
+	return c.DeleteTraceStorage(ctx, v1.DeleteTraceStorageParams{ResourceId: id})
 }
 
 // GetMetricsStorageDetail retrieves detailed information about a metrics storage
@@ -447,8 +447,8 @@ func (s *MonitoringService) GetMetricsStorageDetail(ctx context.Context, storage
 		return nil, fmt.Errorf("invalid storage ID: %w", err)
 	}
 
-	res, err := c.MetricsStoragesRetrieve(ctx, v1.MetricsStoragesRetrieveParams{
-		ResourceID: id,
+	res, err := c.ReadMetricStorage(ctx, v1.ReadMetricStorageParams{
+		ResourceId: id,
 	})
 	if err != nil {
 		return nil, err
@@ -474,8 +474,8 @@ func (s *MonitoringService) ListMetricsAccessKeys(ctx context.Context, storageID
 		return nil, fmt.Errorf("invalid storage ID: %w", err)
 	}
 
-	res, err := c.MetricsStoragesKeysList(ctx, v1.MetricsStoragesKeysListParams{
-		MetricsResourceID: id,
+	res, err := c.ListMetricStorageKeys(ctx, v1.ListMetricStorageKeysParams{
+		MetricsResourceId: id,
 	})
 	if err != nil {
 		return nil, err
@@ -513,7 +513,7 @@ func (s *MonitoringService) CreateMetricsAccessKey(ctx context.Context, storageI
 		})
 	}
 
-	res, err := c.MetricsStoragesKeysCreate(ctx, req, v1.MetricsStoragesKeysCreateParams{MetricsResourceID: id})
+	res, err := c.CreateMetricStorageKey(ctx, req, v1.CreateMetricStorageKeyParams{MetricsResourceId: id})
 	if err != nil {
 		return nil, err
 	}
@@ -543,8 +543,8 @@ func (s *MonitoringService) DeleteMetricsAccessKey(ctx context.Context, storageI
 		return fmt.Errorf("invalid access key UID: %w", err)
 	}
 
-	return c.MetricsStoragesKeysDestroy(ctx, v1.MetricsStoragesKeysDestroyParams{
-		MetricsResourceID: id,
+	return c.DeleteMetricStorageKey(ctx, v1.DeleteMetricStorageKeyParams{
+		MetricsResourceId: id,
 		UID:               parsedUID,
 	})
 }

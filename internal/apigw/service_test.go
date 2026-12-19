@@ -392,7 +392,7 @@ func TestService_SubscriptionAndServiceAndRouteCRUD(t *testing.T) {
 	}
 
 	// --- Route ---
-	createdRoute, err := service.CreateRoute(ctx, createdSvc.ID, "test-route", "http,https", "/foo", nil, []string{"GET", "POST"}, 0, 0, true, false, []string{"env:test"})
+	createdRoute, err := service.CreateRoute(ctx, createdSvc.ID, "test-route", "https", "/foo", nil, []string{"GET", "POST"}, 0, 0, true, false, []string{"env:test"})
 	if err != nil {
 		t.Fatalf("CreateRoute: %v", err)
 	}

@@ -23,6 +23,8 @@ type KeyInfo struct {
 	LatestVersion int      `json:"latestVersion"`
 	Tags          []string `json:"tags"`
 	CreatedAt     string   `json:"createdAt"`
+	// DeletionScheduledAfter 削除予約中(pending_destruction)のキーが削除される日時。予約されていなければ空
+	DeletionScheduledAfter string `json:"deletionScheduledAfter"`
 }
 
 // Service KMS API サービス
@@ -78,7 +80,7 @@ func loadProfileConfig(profileName string) (*profileConfig, error) {
 
 // ListKeys KMSキー一覧を取得
 func (s *Service) ListKeys(ctx context.Context) ([]KeyInfo, error) {
-	keys, err := s.keyOp.List(ctx)
+	keys, err := s.keyOp.List(ctx, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -99,23 +101,27 @@ func (s *Service) GetKey(ctx context.Context, id string) (*KeyInfo, error) {
 	return toKeyInfo(k), nil
 }
 
-// DeleteKey KMSキーを削除
-func (s *Service) DeleteKey(ctx context.Context, id string) error {
-	return s.keyOp.Delete(ctx, id)
+// ScheduleKeyDestruction KMSキーの削除を予約する。KMSには即時削除がなく、pendingDays(7〜90)日後に削除される
+func (s *Service) ScheduleKeyDestruction(ctx context.Context, id string, pendingDays int) error {
+	_, err := s.keyOp.ScheduleDestruction(ctx, id, pendingDays)
+	return err
 }
 
 // CreateKey KMSキーを新規作成する。keyOriginは"generated"(自動生成)または"imported"(既存キーのインポート、plainKeyが必須)
 func (s *Service) CreateKey(ctx context.Context, name string, description string, keyOrigin string, plainKey string, tags []string) (*KeyInfo, error) {
-	req := v1.CreateKey{
-		Name:      name,
-		KeyOrigin: v1.KeyOriginEnum(keyOrigin),
-		Tags:      tags,
+	req := kms.CreateParams{
+		Name: name,
+		Tags: tags,
 	}
 	if description != "" {
-		req.Description = v1.NewOptString(description)
+		req.Description = &description
 	}
-	if plainKey != "" {
-		req.PlainKey = v1.NewOptString(plainKey)
+	// KeyOriginはリクエストに含めず、PlainKeyの有無で決まる(あり=imported、なし=generated)
+	if keyOrigin == string(v1.KeyKeyOriginImported) {
+		if plainKey == "" {
+			return nil, fmt.Errorf("plainKey is required when keyOrigin is imported")
+		}
+		req.PlainKey = &plainKey
 	}
 	created, err := s.keyOp.Create(ctx, req)
 	if err != nil {
@@ -124,17 +130,11 @@ func (s *Service) CreateKey(ctx context.Context, name string, description string
 	return s.GetKey(ctx, created.ID)
 }
 
-// UpdateKey KMSキーの名前・説明・タグを更新する。KeyOrigin(生成元)は不変のため事前Readで現在値を引き継ぐ
+// UpdateKey KMSキーの名前・説明・タグを更新する
 func (s *Service) UpdateKey(ctx context.Context, id string, name string, description string, tags []string) (*KeyInfo, error) {
-	current, err := s.keyOp.Read(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	updated, err := s.keyOp.Update(ctx, id, v1.Key{
+	updated, err := s.keyOp.Update(ctx, id, kms.UpdateParams{
 		Name:        name,
-		Description: description,
-		KeyOrigin:   current.KeyOrigin,
-		Status:      current.Status,
+		Description: &description,
 		Tags:        tags,
 	})
 	if err != nil {
@@ -154,14 +154,15 @@ func (s *Service) RotateKey(ctx context.Context, id string) (*KeyInfo, error) {
 
 // ChangeKeyStatus KMSキーのステータスを変更する（active/restricted/suspended）
 func (s *Service) ChangeKeyStatus(ctx context.Context, id string, status string) error {
-	return s.keyOp.ChangeStatus(ctx, id, v1.ChangeKeyStatusStatus(status))
+	_, err := s.keyOp.ChangeStatus(ctx, id, v1.ChangeKeyStateRequestStatus(status))
+	return err
 }
 
 // toKeyInfo v1.Key を KeyInfo に変換
 func toKeyInfo(k *v1.Key) *KeyInfo {
-	latestVersion := 0
-	if v, ok := k.LatestVersion.Get(); ok {
-		latestVersion = v
+	deletionScheduledAfter := ""
+	if dt, ok := k.DeletionScheduledAfter.Get(); ok {
+		deletionScheduledAfter = dt.Format("2006-01-02T15:04:05Z07:00")
 	}
 	createdAt := parseDateTime(k.CreatedAt).Format("2006-01-02T15:04:05Z07:00")
 	return &KeyInfo{
@@ -170,9 +171,11 @@ func toKeyInfo(k *v1.Key) *KeyInfo {
 		Description:   k.Description,
 		Status:        string(k.Status),
 		KeyOrigin:     string(k.KeyOrigin),
-		LatestVersion: latestVersion,
+		LatestVersion: k.LatestVersion,
 		Tags:          k.Tags,
 		CreatedAt:     createdAt,
+
+		DeletionScheduledAfter: deletionScheduledAfter,
 	}
 }
 

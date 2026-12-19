@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { GetKMSKeys, DeleteKMSKey, CreateKMSKey } from '../../wailsjs/go/main/App';
+import { GetKMSKeys, ScheduleKMSKeyDestruction, CreateKMSKey } from '../../wailsjs/go/main/App';
 import { kms } from '../../wailsjs/go/models';
 import { useSearch } from '../hooks/useSearch';
 import { useGlobalReload } from '../hooks/useGlobalReload';
@@ -15,6 +15,8 @@ export function KMSList({ profile, onSelectKey }: KMSListProps) {
   const [loading, setLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<kms.KeyInfo | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  // KMSは即時削除できず、7〜90日後に削除される「削除予約」のみ可能
+  const [pendingDays, setPendingDays] = useState(30);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -60,6 +62,7 @@ export function KMSList({ profile, onSelectKey }: KMSListProps) {
   }, [loadKeys]);
 
   const handleDeleteClick = (key: kms.KeyInfo) => {
+    setPendingDays(30);
     setConfirmDelete(key);
   };
 
@@ -73,10 +76,10 @@ export function KMSList({ profile, onSelectKey }: KMSListProps) {
     setConfirmDelete(null);
     setDeleting(key.id);
     try {
-      await DeleteKMSKey(profile, key.id);
+      await ScheduleKMSKeyDestruction(profile, key.id, pendingDays);
       await loadKeys();
     } catch (e) {
-      alert(`削除に失敗しました: ${e}`);
+      alert(`削除予約に失敗しました: ${e}`);
     } finally {
       setDeleting(null);
     }
@@ -101,6 +104,7 @@ export function KMSList({ profile, onSelectKey }: KMSListProps) {
       case 'restricted': return 'down';
       case 'suspended': return 'down';
       case 'pending_destruction': return 'down';
+      case 'destroyed': return 'down';
       default: return '';
     }
   };
@@ -111,8 +115,14 @@ export function KMSList({ profile, onSelectKey }: KMSListProps) {
       case 'restricted': return '制限中';
       case 'suspended': return '停止中';
       case 'pending_destruction': return '削除予定';
+      case 'destroyed': return '削除済み';
       default: return status;
     }
+  };
+
+  const isDestructionScheduled = (status: string) => {
+    const s = status.toLowerCase();
+    return s === 'pending_destruction' || s === 'destroyed';
   };
 
   const getKeyOriginName = (origin: string) => {
@@ -195,6 +205,11 @@ export function KMSList({ profile, onSelectKey }: KMSListProps) {
                     作成日: {formatDate(key.createdAt)}
                   </span>
                 </div>
+                {key.deletionScheduledAfter && (
+                  <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: '#e53e3e' }}>
+                    削除予定日時: {formatDate(key.deletionScheduledAfter)}
+                  </div>
+                )}
                 {key.description && (
                   <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: '#888' }}>
                     {key.description}
@@ -225,10 +240,10 @@ export function KMSList({ profile, onSelectKey }: KMSListProps) {
                     e.stopPropagation();
                     handleDeleteClick(key);
                   }}
-                  disabled={deleting === key.id}
-                  title="削除"
+                  disabled={deleting === key.id || isDestructionScheduled(key.status)}
+                  title="削除予約"
                 >
-                  {deleting === key.id ? '削除中...' : '削除'}
+                  {deleting === key.id ? '予約中...' : '削除予約'}
                 </button>
               </div>
             </div>
@@ -239,11 +254,28 @@ export function KMSList({ profile, onSelectKey }: KMSListProps) {
       {confirmDelete && (
         <div className="confirm-overlay" onClick={handleDeleteCancel}>
           <div className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
-            <p>KMSキー「{confirmDelete.name}」を削除しますか？</p>
-            <p className="confirm-warning">この操作は取り消せません。このキーで暗号化されたデータは復号できなくなります。</p>
+            <p>KMSキー「{confirmDelete.name}」の削除を予約しますか？</p>
+            <p className="confirm-warning">KMSキーは即時には削除されず、指定した日数が経過した後に削除されます。削除後はこのキーで暗号化されたデータを復号できなくなります。</p>
+            <div className="form-group">
+              <label htmlFor="kms-pending-days">削除までの日数 (7〜90日)</label>
+              <input
+                id="kms-pending-days"
+                type="number"
+                min={7}
+                max={90}
+                value={pendingDays}
+                onChange={(e) => setPendingDays(Number(e.target.value))}
+              />
+            </div>
             <div className="confirm-actions">
               <button className="btn btn-secondary" onClick={handleDeleteCancel}>キャンセル</button>
-              <button className="btn btn-danger" onClick={handleDeleteConfirm}>削除する</button>
+              <button
+                className="btn btn-danger"
+                onClick={handleDeleteConfirm}
+                disabled={!Number.isInteger(pendingDays) || pendingDays < 7 || pendingDays > 90}
+              >
+                削除を予約する
+              </button>
             </div>
           </div>
         </div>

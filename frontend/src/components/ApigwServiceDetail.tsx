@@ -59,7 +59,7 @@ interface RouteFormState {
 }
 
 const emptyRouteForm: RouteFormState = {
-  id: null, name: '', protocols: 'http,https', path: '/', hosts: '', methods: [],
+  id: null, name: '', protocols: 'https', path: '/', hosts: '', methods: [],
   httpsRedirectStatusCode: 0, regexPriority: 0, stripPath: true, preserveHost: false, tags: '',
 };
 
@@ -335,7 +335,7 @@ export function ApigwServiceDetail({ profile, serviceId }: ApigwServiceDetailPro
                     onClick={() => {
                       setRouteError(null);
                       setRouteForm({
-                        id: r.id, name: r.name, protocols: r.protocols || 'http,https', path: r.path || '/',
+                        id: r.id, name: r.name, protocols: r.protocols || 'https', path: r.path || '/',
                         hosts: (r.hosts || []).join(','), methods: r.methods || [],
                         httpsRedirectStatusCode: r.httpsRedirectStatusCode, regexPriority: r.regexPriority,
                         stripPath: r.stripPath, preserveHost: r.preserveHost, tags: (r.tags || []).join(','),
@@ -393,8 +393,7 @@ export function ApigwServiceDetail({ profile, serviceId }: ApigwServiceDetailPro
                   value={routeForm.protocols}
                   onChange={(e) => setRouteForm({ ...routeForm, protocols: e.target.value })}
                 >
-                  <option value="http,https">http, https</option>
-                  <option value="http">http</option>
+                  {/* APIの仕様上、ルートのプロトコルはhttpsのみ受け付ける */}
                   <option value="https">https</option>
                 </select>
               </div>

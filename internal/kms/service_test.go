@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	sdkkms "github.com/sacloud/sacloud-sdk-go/api/kms"
-	v1 "github.com/sacloud/sacloud-sdk-go/api/kms/apis/v1"
 	"github.com/sacloud/sacloud-sdk-go/common/saclient"
 	mockkms "github.com/sacloud/sakumock/kms"
 
@@ -43,10 +42,9 @@ func TestService_ListKeys(t *testing.T) {
 		t.Fatalf("sdkkms.NewClient: %v", err)
 	}
 	keyOp := sdkkms.NewKeyOp(rawClient)
-	created, err := keyOp.Create(context.Background(), v1.CreateKey{
-		Name:      "test-key",
-		KeyOrigin: v1.KeyOriginEnumGenerated,
-		Tags:      []string{"env:test"},
+	created, err := keyOp.Create(context.Background(), sdkkms.CreateParams{
+		Name: "test-key",
+		Tags: []string{"env:test"},
 	})
 	if err != nil {
 		t.Fatalf("seed Create: %v", err)
@@ -87,7 +85,7 @@ func TestService_ListKeys(t *testing.T) {
 	}
 }
 
-func TestService_DeleteKey(t *testing.T) {
+func TestService_ScheduleKeyDestruction(t *testing.T) {
 	srv := mockkms.NewTestServer(mockkms.Config{})
 	defer srv.Close()
 
@@ -101,9 +99,8 @@ func TestService_DeleteKey(t *testing.T) {
 		t.Fatalf("sdkkms.NewClient: %v", err)
 	}
 	keyOp := sdkkms.NewKeyOp(rawClient)
-	created, err := keyOp.Create(context.Background(), v1.CreateKey{
-		Name:      "test-key",
-		KeyOrigin: v1.KeyOriginEnumGenerated,
+	created, err := keyOp.Create(context.Background(), sdkkms.CreateParams{
+		Name: "test-key",
 	})
 	if err != nil {
 		t.Fatalf("seed Create: %v", err)
@@ -116,16 +113,19 @@ func TestService_DeleteKey(t *testing.T) {
 		t.Fatalf("NewService: %v", err)
 	}
 
-	if err := service.DeleteKey(context.Background(), created.ID); err != nil {
-		t.Fatalf("DeleteKey: %v", err)
+	if err := service.ScheduleKeyDestruction(context.Background(), created.ID, 7); err != nil {
+		t.Fatalf("ScheduleKeyDestruction: %v", err)
 	}
 
-	keys, err := service.ListKeys(context.Background())
+	got, err := service.GetKey(context.Background(), created.ID)
 	if err != nil {
-		t.Fatalf("ListKeys: %v", err)
+		t.Fatalf("GetKey: %v", err)
 	}
-	if len(keys) != 0 {
-		t.Fatalf("got %d keys after delete, want 0: %+v", len(keys), keys)
+	if got.Status != "pending_destruction" {
+		t.Errorf("Status = %q, want pending_destruction", got.Status)
+	}
+	if got.DeletionScheduledAfter == "" {
+		t.Errorf("DeletionScheduledAfter is empty, want the scheduled time")
 	}
 }
 
@@ -143,10 +143,9 @@ func TestService_GetKey(t *testing.T) {
 		t.Fatalf("sdkkms.NewClient: %v", err)
 	}
 	keyOp := sdkkms.NewKeyOp(rawClient)
-	created, err := keyOp.Create(context.Background(), v1.CreateKey{
+	created, err := keyOp.Create(context.Background(), sdkkms.CreateParams{
 		Name:        "test-key",
-		Description: v1.NewOptString("a test key"),
-		KeyOrigin:   v1.KeyOriginEnumGenerated,
+		Description: ptr("a test key"),
 	})
 	if err != nil {
 		t.Fatalf("seed Create: %v", err)
@@ -188,9 +187,8 @@ func TestService_RotateKey(t *testing.T) {
 		t.Fatalf("sdkkms.NewClient: %v", err)
 	}
 	keyOp := sdkkms.NewKeyOp(rawClient)
-	created, err := keyOp.Create(context.Background(), v1.CreateKey{
-		Name:      "test-key",
-		KeyOrigin: v1.KeyOriginEnumGenerated,
+	created, err := keyOp.Create(context.Background(), sdkkms.CreateParams{
+		Name: "test-key",
 	})
 	if err != nil {
 		t.Fatalf("seed Create: %v", err)
@@ -267,9 +265,8 @@ func TestService_UpdateKey(t *testing.T) {
 		t.Fatalf("sdkkms.NewClient: %v", err)
 	}
 	keyOp := sdkkms.NewKeyOp(rawClient)
-	created, err := keyOp.Create(context.Background(), v1.CreateKey{
-		Name:      "test-key",
-		KeyOrigin: v1.KeyOriginEnumGenerated,
+	created, err := keyOp.Create(context.Background(), sdkkms.CreateParams{
+		Name: "test-key",
 	})
 	if err != nil {
 		t.Fatalf("seed Create: %v", err)
@@ -314,9 +311,8 @@ func TestService_ChangeKeyStatus(t *testing.T) {
 		t.Fatalf("sdkkms.NewClient: %v", err)
 	}
 	keyOp := sdkkms.NewKeyOp(rawClient)
-	created, err := keyOp.Create(context.Background(), v1.CreateKey{
-		Name:      "test-key",
-		KeyOrigin: v1.KeyOriginEnumGenerated,
+	created, err := keyOp.Create(context.Background(), sdkkms.CreateParams{
+		Name: "test-key",
 	})
 	if err != nil {
 		t.Fatalf("seed Create: %v", err)
@@ -341,3 +337,5 @@ func TestService_ChangeKeyStatus(t *testing.T) {
 		t.Errorf("Status = %q, want %q", got.Status, "suspended")
 	}
 }
+
+func ptr[T any](v T) *T { return &v }

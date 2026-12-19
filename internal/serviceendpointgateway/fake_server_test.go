@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-faster/jx"
 	v1 "github.com/sacloud/sacloud-sdk-go/api/service-endpoint-gateway/apis/v1"
 )
 
@@ -72,7 +71,7 @@ func (f *fakeServer) handleList(w http.ResponseWriter, r *http.Request) {
 	for _, a := range f.appliances {
 		appliances = append(appliances, *a)
 	}
-	writeJSON(w, http.StatusOK, &v1.ModelsApplianceApplianceListResponseBody{
+	writeJSON(w, http.StatusOK, &v1.ModelsApplianceListServiceEndpointGatewaysResponseBody{
 		From:       0,
 		Count:      int32(len(appliances)),
 		Total:      int32(len(appliances)),
@@ -82,7 +81,7 @@ func (f *fakeServer) handleList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (f *fakeServer) handleCreate(w http.ResponseWriter, r *http.Request) {
-	var req v1.ModelsApplianceApplianceCreateRequest
+	var req v1.ModelsApplianceCreateServiceEndpointGatewayRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, &v1.ModelsCommonDefaultErrorResponseBody{})
 		return
@@ -102,7 +101,7 @@ func (f *fakeServer) handleCreate(w http.ResponseWriter, r *http.Request) {
 		ServiceClass: v1.ModelsApplianceApplianceServiceClassCloudApplianceServiceendpointgateway1,
 		Generation:   1,
 		CreatedAt:    time.Now().UTC().Format(time.RFC3339),
-		Icon:         jx.Raw("null"),
+		Icon:         struct{}{},
 		Switch: v1.ModelsNetworkSwitch{
 			ID:           req.Appliance.Remark.Switch.ID,
 			Name:         "switch-" + req.Appliance.Remark.Switch.ID,
@@ -113,7 +112,7 @@ func (f *fakeServer) handleCreate(w http.ResponseWriter, r *http.Request) {
 	a.Instance.Status.SetTo(v1.ModelsInstanceInstanceStatusDown)
 	f.appliances[id] = a
 
-	writeJSON(w, http.StatusAccepted, &v1.ModelsApplianceApplianceCreateResponseBody{
+	writeJSON(w, http.StatusAccepted, &v1.ModelsApplianceCreateServiceEndpointGatewayResponseBody{
 		Appliance: *a,
 		IsOk:      true,
 	})
@@ -128,11 +127,11 @@ func (f *fakeServer) handleGet(w http.ResponseWriter, r *http.Request) {
 		writeNotFound(w)
 		return
 	}
-	writeJSON(w, http.StatusOK, &v1.ModelsApplianceApplianceGetResponseBody{Appliance: *a, IsOk: true})
+	writeJSON(w, http.StatusOK, &v1.ModelsApplianceReadServiceEndpointGatewayResponseBody{Appliance: *a, IsOk: true})
 }
 
 func (f *fakeServer) handleUpdate(w http.ResponseWriter, r *http.Request) {
-	var req v1.ModelsApplianceApplianceUpdateRequest
+	var req v1.ModelsApplianceUpdateServiceEndpointGatewayRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, &v1.ModelsCommonDefaultErrorResponseBody{})
 		return
@@ -149,7 +148,7 @@ func (f *fakeServer) handleUpdate(w http.ResponseWriter, r *http.Request) {
 	a.Settings.SetTo(req.Appliance.Settings)
 	a.SettingsHash.SetTo("hash-" + a.ID)
 
-	writeJSON(w, http.StatusOK, &v1.ModelsApplianceApplianceGetResponseBody{Appliance: *a, IsOk: true})
+	writeJSON(w, http.StatusOK, &v1.ModelsApplianceReadServiceEndpointGatewayResponseBody{Appliance: *a, IsOk: true})
 }
 
 func (f *fakeServer) handleDelete(w http.ResponseWriter, r *http.Request) {
@@ -162,7 +161,7 @@ func (f *fakeServer) handleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	delete(f.appliances, r.PathValue("id"))
-	writeJSON(w, http.StatusOK, &v1.ModelsApplianceApplianceGetResponseBody{Appliance: *a, IsOk: true})
+	writeJSON(w, http.StatusOK, &v1.ModelsApplianceReadServiceEndpointGatewayResponseBody{Appliance: *a, IsOk: true})
 }
 
 func (f *fakeServer) handleApply(w http.ResponseWriter, r *http.Request) {
@@ -173,7 +172,7 @@ func (f *fakeServer) handleApply(w http.ResponseWriter, r *http.Request) {
 		writeNotFound(w)
 		return
 	}
-	writeJSON(w, http.StatusOK, &v1.ModelsApplianceApplianceApplyResponse{
+	writeJSON(w, http.StatusOK, &v1.ModelsApplianceApplianceApplyResponseBody{
 		Success:    true,
 		ReturnCode: 0,
 		IsOk:       true,
@@ -195,7 +194,7 @@ func (f *fakeServer) handleGetInterface(w http.ResponseWriter, r *http.Request) 
 	iface.IPAddress.SetTo("192.168.0.1")
 	iface.UserIPAddress.SetTo("192.168.0.1")
 
-	writeJSON(w, http.StatusOK, &v1.ModelsApplianceApplianceGetInterfaceResponseBody{
+	writeJSON(w, http.StatusOK, &v1.ModelsApplianceReadServiceEndpointGatewayInterfaceResponseBody{
 		Interface: iface,
 		IsOk:      true,
 	})
@@ -214,7 +213,7 @@ func (f *fakeServer) handleGetPowerStatus(w http.ResponseWriter, r *http.Request
 	if s, ok := a.Instance.Status.Get(); ok && s == v1.ModelsInstanceInstanceStatusUp {
 		status = v1.ModelsInstanceInstanceForPowerStatusUp
 	}
-	writeJSON(w, http.StatusOK, &v1.ModelsPowerApplianceGetPowerStatusResponseBody{
+	writeJSON(w, http.StatusOK, &v1.ModelsPowerReadServiceEndpointGatewayPowerStatusResponseBody{
 		Instance: v1.ModelsInstanceInstanceForPower{Status: status},
 		IsOk:     true,
 	})
@@ -231,9 +230,9 @@ func (f *fakeServer) handlePowerOn(w http.ResponseWriter, r *http.Request) {
 		writeNotFound(w)
 		return
 	}
-	writeJSON(w, http.StatusOK, &v1.ModelsPowerApplianceUpdatePowerStatusResponseBody{
-		Success: v1.ModelsPowerApplianceUpdatePowerStatusResponseBodySuccess{
-			Type: v1.BoolModelsPowerApplianceUpdatePowerStatusResponseBodySuccess,
+	writeJSON(w, http.StatusOK, &v1.ModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBody{
+		Success: v1.ModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBodySuccess{
+			Type: v1.BoolModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBodySuccess,
 			Bool: true,
 		},
 		IsOk: true,
@@ -251,9 +250,9 @@ func (f *fakeServer) handlePowerOff(w http.ResponseWriter, r *http.Request) {
 		writeNotFound(w)
 		return
 	}
-	writeJSON(w, http.StatusOK, &v1.ModelsPowerApplianceUpdatePowerStatusResponseBody{
-		Success: v1.ModelsPowerApplianceUpdatePowerStatusResponseBodySuccess{
-			Type: v1.BoolModelsPowerApplianceUpdatePowerStatusResponseBodySuccess,
+	writeJSON(w, http.StatusOK, &v1.ModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBody{
+		Success: v1.ModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBodySuccess{
+			Type: v1.BoolModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBodySuccess,
 			Bool: true,
 		},
 		IsOk: true,
@@ -268,9 +267,9 @@ func (f *fakeServer) handleReset(w http.ResponseWriter, r *http.Request) {
 		writeNotFound(w)
 		return
 	}
-	writeJSON(w, http.StatusOK, &v1.ModelsPowerApplianceUpdatePowerStatusResponseBody{
-		Success: v1.ModelsPowerApplianceUpdatePowerStatusResponseBodySuccess{
-			Type: v1.BoolModelsPowerApplianceUpdatePowerStatusResponseBodySuccess,
+	writeJSON(w, http.StatusOK, &v1.ModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBody{
+		Success: v1.ModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBodySuccess{
+			Type: v1.BoolModelsPowerUpdateServiceEndpointGatewayPowerStatusResponseBodySuccess,
 			Bool: true,
 		},
 		IsOk: true,

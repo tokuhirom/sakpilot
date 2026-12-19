@@ -62,9 +62,7 @@ import (
 	iamuser "github.com/sacloud/sacloud-sdk-go/api/iam/apis/user"
 	iamv1 "github.com/sacloud/sacloud-sdk-go/api/iam/apis/v1"
 	sdkkms "github.com/sacloud/sacloud-sdk-go/api/kms"
-	kmsv1 "github.com/sacloud/sacloud-sdk-go/api/kms/apis/v1"
 	sdksecretmanager "github.com/sacloud/sacloud-sdk-go/api/secretmanager"
-	secretmanagerv1 "github.com/sacloud/sacloud-sdk-go/api/secretmanager/apis/v1"
 	sdksimplenotification "github.com/sacloud/sacloud-sdk-go/api/simple-notification"
 	simplenotificationv1 "github.com/sacloud/sacloud-sdk-go/api/simple-notification/apis/v1"
 	sdksimplemq "github.com/sacloud/sacloud-sdk-go/api/simplemq"
@@ -448,11 +446,11 @@ func seedAppRunDedicated(endpoint string) error {
 		return err
 	}
 
-	ports := []dedicatedv1.CreateLoadBalancerPort{
-		{Port: 443, Protocol: dedicatedv1.CreateLoadBalancerPortProtocolHTTPS},
+	ports := []dedicatedv1.ClusterLoadBalancerPort{
+		{Port: 443, Protocol: dedicatedv1.ClusterLoadBalancerPortProtocolHTTPS},
 	}
 
-	cluster, err := client.CreateCluster(ctx, &dedicatedv1.CreateCluster{
+	cluster, err := client.CreateCluster(ctx, &dedicatedv1.CreateClusterRequest{
 		Name:               "e2e-cluster",
 		ServicePrincipalID: "123456789012",
 		Ports:              ports,
@@ -462,7 +460,7 @@ func seedAppRunDedicated(endpoint string) error {
 	}
 	clusterID := cluster.Cluster.GetClusterID()
 
-	if _, err := client.CreateCluster(ctx, &dedicatedv1.CreateCluster{
+	if _, err := client.CreateCluster(ctx, &dedicatedv1.CreateClusterRequest{
 		Name:               "e2e-doomed-cluster",
 		ServicePrincipalID: "123456789012",
 		Ports:              ports,
@@ -470,7 +468,7 @@ func seedAppRunDedicated(endpoint string) error {
 		return err
 	}
 
-	app, err := client.CreateApplication(ctx, &dedicatedv1.CreateApplication{
+	app, err := client.CreateApplication(ctx, &dedicatedv1.CreateApplicationRequest{
 		Name:      "e2e-app",
 		ClusterID: clusterID,
 	})
@@ -479,7 +477,7 @@ func seedAppRunDedicated(endpoint string) error {
 	}
 	appID := app.Application.GetApplicationID()
 
-	if _, err := client.CreateApplication(ctx, &dedicatedv1.CreateApplication{
+	if _, err := client.CreateApplication(ctx, &dedicatedv1.CreateApplicationRequest{
 		Name:      "e2e-doomed-app",
 		ClusterID: clusterID,
 	}); err != nil {
@@ -498,12 +496,12 @@ func seedAppRunDedicated(endpoint string) error {
 		return err
 	}
 
-	nameServers := []dedicatedv1.IPv4{"210.188.224.10"}
+	nameServers := []dedicatedv1.Ipv4{"210.188.224.10"}
 	asgInterfaces := []dedicatedv1.AutoScalingGroupNodeInterface{
 		{InterfaceIndex: 0, Upstream: "shared"},
 	}
 
-	asgResp, err := client.CreateAutoScalingGroup(ctx, &dedicatedv1.CreateAutoScalingGroup{
+	asgResp, err := client.CreateAutoScalingGroup(ctx, &dedicatedv1.CreateAutoScalingGroupRequest{
 		Name:                   "e2e-asg",
 		Zone:                   e2eZone,
 		WorkerServiceClassPath: "cloud/apprun/dedicated/worker/1vcpu_2gb",
@@ -517,7 +515,7 @@ func seedAppRunDedicated(endpoint string) error {
 	}
 	asgID := asgResp.AutoScalingGroup.GetAutoScalingGroupID()
 
-	if _, err := client.CreateAutoScalingGroup(ctx, &dedicatedv1.CreateAutoScalingGroup{
+	if _, err := client.CreateAutoScalingGroup(ctx, &dedicatedv1.CreateAutoScalingGroupRequest{
 		Name:                   "e2e-doomed-asg",
 		Zone:                   e2eZone,
 		WorkerServiceClassPath: "cloud/apprun/dedicated/worker/1vcpu_2gb",
@@ -532,7 +530,7 @@ func seedAppRunDedicated(endpoint string) error {
 	lbInterfaces := []dedicatedv1.LoadBalancerInterface{
 		{InterfaceIndex: 0, Upstream: "shared"},
 	}
-	if _, err := client.CreateLoadBalancer(ctx, &dedicatedv1.CreateLoadBalancer{
+	if _, err := client.CreateLoadBalancer(ctx, &dedicatedv1.CreateLoadBalancerRequest{
 		Name:             "e2e-lb",
 		ServiceClassPath: "cloud/apprun/dedicated/lb/1vcpu_2gb",
 		NameServers:      nameServers,
@@ -540,7 +538,7 @@ func seedAppRunDedicated(endpoint string) error {
 	}, dedicatedv1.CreateLoadBalancerParams{ClusterID: clusterID, AutoScalingGroupID: asgID}); err != nil {
 		return err
 	}
-	if _, err := client.CreateLoadBalancer(ctx, &dedicatedv1.CreateLoadBalancer{
+	if _, err := client.CreateLoadBalancer(ctx, &dedicatedv1.CreateLoadBalancerRequest{
 		Name:             "e2e-doomed-lb",
 		ServiceClassPath: "cloud/apprun/dedicated/lb/1vcpu_2gb",
 		NameServers:      nameServers,
@@ -573,14 +571,14 @@ func seedAppRunShared(endpoint string) error {
 		return err
 	}
 
-	components := []sharedv1.PostApplicationBodyComponentsItem{
+	components := []sharedv1.CreateApplicationBodyComponentsItem{
 		{
 			Name:      "web",
-			MaxCPU:    sharedv1.PostApplicationBodyComponentsItemMaxCPU05,
-			MaxMemory: sharedv1.PostApplicationBodyComponentsItemMaxMemory1Gi,
-			DeploySource: sharedv1.PostApplicationBodyComponentsItemDeploySource{
-				ContainerRegistry: sharedv1.NewOptPostApplicationBodyComponentsItemDeploySourceContainerRegistry(
-					sharedv1.PostApplicationBodyComponentsItemDeploySourceContainerRegistry{
+			MaxCPU:    sharedv1.CreateApplicationBodyComponentsItemMaxCPU05,
+			MaxMemory: sharedv1.CreateApplicationBodyComponentsItemMaxMemory1Gi,
+			DeploySource: sharedv1.CreateApplicationBodyComponentsItemDeploySource{
+				ContainerRegistry: sharedv1.NewOptCreateApplicationBodyComponentsItemDeploySourceContainerRegistry(
+					sharedv1.CreateApplicationBodyComponentsItemDeploySourceContainerRegistry{
 						Image: "nginx:latest",
 					},
 				),
@@ -589,7 +587,7 @@ func seedAppRunShared(endpoint string) error {
 	}
 
 	appOp := sdkapprunshared.NewApplicationOp(client)
-	if _, err := appOp.Create(ctx, &sharedv1.PostApplicationBody{
+	if _, err := appOp.Create(ctx, &sharedv1.CreateApplicationBody{
 		Name:           "e2e-shared-app",
 		TimeoutSeconds: 60,
 		Port:           8080,
@@ -969,8 +967,8 @@ func seedCloudHSM() error {
 			Name:               name,
 			Description:        strPtr("E2E: CloudHSM表示確認シナリオ用"),
 			Tags:               []string{"env:e2e"},
-			Ipv4NetworkAddress: ipv4NetworkAddress,
-			Ipv4PrefixLength:   24,
+			IPv4NetworkAddress: ipv4NetworkAddress,
+			IPv4PrefixLength:   24,
 		})
 	}
 
@@ -985,7 +983,7 @@ func seedCloudHSM() error {
 		return err
 	}
 
-	displayHSM, err := hsmOp.Read(ctx, display.ID)
+	displayHSM, err := hsmOp.Read(ctx, display.ID.Or(""))
 	if err != nil {
 		return err
 	}
@@ -1054,10 +1052,9 @@ func seedKMSKeys() ([]string, error) {
 
 	var ids []string
 	for _, name := range []string{"e2e-key-1", "e2e-doomed-key", "e2e-editable-key"} {
-		created, err := keyOp.Create(context.Background(), kmsv1.CreateKey{
-			Name:      name,
-			KeyOrigin: kmsv1.KeyOriginEnumGenerated,
-			Tags:      []string{"env:e2e"},
+		created, err := keyOp.Create(context.Background(), sdkkms.CreateParams{
+			Name: name,
+			Tags: []string{"env:e2e"},
 		})
 		if err != nil {
 			return nil, err
@@ -1087,17 +1084,17 @@ func seedSecretManagerVaults(kmsKeyID string) error {
 	}
 	vaultOp := sdksecretmanager.NewVaultOp(client)
 
-	vault, err := vaultOp.Create(context.Background(), secretmanagerv1.CreateVault{
+	vault, err := vaultOp.Create(context.Background(), sdksecretmanager.CreateVaultParams{
 		Name:        "e2e-vault-1",
-		Description: secretmanagerv1.NewOptString("E2E: シークレット表示/追加シナリオ用"),
+		Description: strPtr("E2E: シークレット表示/追加シナリオ用"),
 		KmsKeyID:    kmsKeyID,
 		Tags:        []string{"env:e2e"},
 	})
 	if err != nil {
 		return err
 	}
-	secretOp := sdksecretmanager.NewSecretOp(client, vault.ID)
-	if _, err := secretOp.Create(context.Background(), secretmanagerv1.CreateSecret{
+	secretOp := sdksecretmanager.NewSecretOp(client, vault.ID.Or(""))
+	if _, err := secretOp.Create(context.Background(), sdksecretmanager.CreateSecretParams{
 		Name:  "e2e-secret",
 		Value: "e2e-secret-value",
 	}); err != nil {
@@ -1105,7 +1102,7 @@ func seedSecretManagerVaults(kmsKeyID string) error {
 	}
 
 	for _, name := range []string{"e2e-doomed-vault", "e2e-editable-vault"} {
-		if _, err := vaultOp.Create(context.Background(), secretmanagerv1.CreateVault{
+		if _, err := vaultOp.Create(context.Background(), sdksecretmanager.CreateVaultParams{
 			Name:     name,
 			KmsKeyID: kmsKeyID,
 			Tags:     []string{"env:e2e"},
@@ -1170,10 +1167,10 @@ func seedSimpleNotification() error {
 				Description: "E2E: SimpleNotification表示確認シナリオ用",
 				Tags:        []string{"env:e2e"},
 				Icon:        simplenotificationv1.NilCommonServiceItemIcon{Null: true},
-				Settings: simplenotificationv1.CommonServiceItemSettings{
-					Type: simplenotificationv1.DestinationSettingsCommonServiceItemSettings,
-					DestinationSettings: simplenotificationv1.DestinationSettings{
-						Type:  simplenotificationv1.DestinationSettingsTypeEmail,
+				Settings: simplenotificationv1.PostCommonServiceItemRequestCommonServiceItemSettings{
+					Type: simplenotificationv1.CommonServiceItemDestinationSettingsPostCommonServiceItemRequestCommonServiceItemSettings,
+					CommonServiceItemDestinationSettings: simplenotificationv1.CommonServiceItemDestinationSettings{
+						Type:  simplenotificationv1.CommonServiceItemDestinationSettingsTypeEmail,
 						Value: "e2e-alert@example.com",
 					},
 				},
@@ -1204,9 +1201,9 @@ func seedSimpleNotification() error {
 				Description: "E2E: SimpleNotification表示確認シナリオ用",
 				Tags:        []string{"env:e2e"},
 				Icon:        simplenotificationv1.NilCommonServiceItemIcon{Null: true},
-				Settings: simplenotificationv1.CommonServiceItemSettings{
-					Type: simplenotificationv1.GroupSettingsCommonServiceItemSettings,
-					GroupSettings: simplenotificationv1.GroupSettings{
+				Settings: simplenotificationv1.PostCommonServiceItemRequestCommonServiceItemSettings{
+					Type: simplenotificationv1.CommonServiceItemGroupSettingsPostCommonServiceItemRequestCommonServiceItemSettings,
+					CommonServiceItemGroupSettings: simplenotificationv1.CommonServiceItemGroupSettings{
 						Destinations: []string{destID},
 					},
 				},
@@ -1237,10 +1234,10 @@ func seedSimpleNotification() error {
 				Description: "E2E: SimpleNotification表示確認シナリオ用",
 				Tags:        []string{"env:e2e"},
 				Icon:        simplenotificationv1.NilCommonServiceItemIcon{Null: true},
-				Settings: simplenotificationv1.CommonServiceItemSettings{
-					Type: simplenotificationv1.RoutingSettingsCommonServiceItemSettings,
-					RoutingSettings: simplenotificationv1.RoutingSettings{
-						MatchLabels: []simplenotificationv1.RoutingSettingsMatchLabelsItem{
+				Settings: simplenotificationv1.PostCommonServiceItemRequestCommonServiceItemSettings{
+					Type: simplenotificationv1.CommonServiceItemRoutingSettingsPostCommonServiceItemRequestCommonServiceItemSettings,
+					CommonServiceItemRoutingSettings: simplenotificationv1.CommonServiceItemRoutingSettings{
+						MatchLabels: []simplenotificationv1.CommonServiceItemRoutingSettingsMatchLabelsItem{
 							{Name: "severity", Value: "critical"},
 						},
 						SourceID:      "101122334455",
@@ -1335,7 +1332,7 @@ steps:
   done:
     return: "world"
 `
-	if _, err := revisionOp.Create(ctx, displayID, workflowsv1.CreateWorkflowRevisionReq{
+	if _, err := revisionOp.Create(ctx, displayID, workflowsv1.CreateRevisionReq{
 		Runbook:       runbookV2,
 		RevisionAlias: workflowsv1.NewOptString("v2"),
 	}); err != nil {
@@ -1654,7 +1651,7 @@ func seedApigw() error {
 		_, err := routeOp.Create(ctx, &apigwv1.RouteDetail{
 			Name:      apigwv1.NewOptName(apigwv1.Name(name)),
 			Path:      apigwv1.NewOptString(path),
-			Protocols: apigwv1.NewOptRouteDetailProtocols(apigwv1.RouteDetailProtocolsHTTPHTTPS),
+			Protocols: apigwv1.NewOptRouteDetailProtocols(apigwv1.RouteDetailProtocolsHTTPS),
 			Methods:   []apigwv1.HTTPMethod{apigwv1.HTTPMethodGET},
 			StripPath: apigwv1.NewOptBool(true),
 			Tags:      []string{"env:e2e"},

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	sdksm "github.com/sacloud/sacloud-sdk-go/api/secretmanager"
-	v1 "github.com/sacloud/sacloud-sdk-go/api/secretmanager/apis/v1"
 	"github.com/sacloud/sacloud-sdk-go/common/saclient"
 	mocksm "github.com/sacloud/sakumock/secretmanager"
 
@@ -38,9 +37,9 @@ func TestService_ListVaults(t *testing.T) {
 		t.Fatalf("sdksm.NewClient: %v", err)
 	}
 	vaultOp := sdksm.NewVaultOp(rawClient)
-	created, err := vaultOp.Create(context.Background(), v1.CreateVault{
+	created, err := vaultOp.Create(context.Background(), sdksm.CreateVaultParams{
 		Name:        "test-vault",
-		Description: v1.NewOptString("a test vault"),
+		Description: ptr("a test vault"),
 		KmsKeyID:    "990000000123",
 		Tags:        []string{"env:test"},
 	})
@@ -65,8 +64,8 @@ func TestService_ListVaults(t *testing.T) {
 	}
 
 	got := vaults[0]
-	if got.ID != created.ID {
-		t.Errorf("ID = %q, want %q", got.ID, created.ID)
+	if got.ID != created.ID.Or("") {
+		t.Errorf("ID = %q, want %q", got.ID, created.ID.Or(""))
 	}
 	if got.Name != "test-vault" {
 		t.Errorf("Name = %q, want %q", got.Name, "test-vault")
@@ -89,7 +88,7 @@ func TestService_GetVault(t *testing.T) {
 		t.Fatalf("sdksm.NewClient: %v", err)
 	}
 	vaultOp := sdksm.NewVaultOp(rawClient)
-	created, err := vaultOp.Create(context.Background(), v1.CreateVault{
+	created, err := vaultOp.Create(context.Background(), sdksm.CreateVaultParams{
 		Name:     "test-vault",
 		KmsKeyID: "990000000123",
 	})
@@ -105,12 +104,12 @@ func TestService_GetVault(t *testing.T) {
 		t.Fatalf("NewService: %v", err)
 	}
 
-	got, err := service.GetVault(context.Background(), created.ID)
+	got, err := service.GetVault(context.Background(), created.ID.Or(""))
 	if err != nil {
 		t.Fatalf("GetVault: %v", err)
 	}
-	if got.ID != created.ID {
-		t.Errorf("ID = %q, want %q", got.ID, created.ID)
+	if got.ID != created.ID.Or("") {
+		t.Errorf("ID = %q, want %q", got.ID, created.ID.Or(""))
 	}
 	if got.Name != "test-vault" {
 		t.Errorf("Name = %q, want %q", got.Name, "test-vault")
@@ -165,7 +164,7 @@ func TestService_UpdateVault(t *testing.T) {
 		t.Fatalf("sdksm.NewClient: %v", err)
 	}
 	vaultOp := sdksm.NewVaultOp(rawClient)
-	created, err := vaultOp.Create(context.Background(), v1.CreateVault{
+	created, err := vaultOp.Create(context.Background(), sdksm.CreateVaultParams{
 		Name:     "test-vault",
 		KmsKeyID: "990000000123",
 	})
@@ -181,7 +180,7 @@ func TestService_UpdateVault(t *testing.T) {
 		t.Fatalf("NewService: %v", err)
 	}
 
-	got, err := service.UpdateVault(context.Background(), created.ID, "test-vault-renamed", "updated description", []string{"env:prod"})
+	got, err := service.UpdateVault(context.Background(), created.ID.Or(""), "test-vault-renamed", "updated description", []string{"env:prod"})
 	if err != nil {
 		t.Fatalf("UpdateVault: %v", err)
 	}
@@ -209,7 +208,7 @@ func TestService_DeleteVault(t *testing.T) {
 		t.Fatalf("sdksm.NewClient: %v", err)
 	}
 	vaultOp := sdksm.NewVaultOp(rawClient)
-	created, err := vaultOp.Create(context.Background(), v1.CreateVault{
+	created, err := vaultOp.Create(context.Background(), sdksm.CreateVaultParams{
 		Name:     "test-vault",
 		KmsKeyID: "990000000123",
 	})
@@ -225,7 +224,7 @@ func TestService_DeleteVault(t *testing.T) {
 		t.Fatalf("NewService: %v", err)
 	}
 
-	if err := service.DeleteVault(context.Background(), created.ID); err != nil {
+	if err := service.DeleteVault(context.Background(), created.ID.Or("")); err != nil {
 		t.Fatalf("DeleteVault: %v", err)
 	}
 
@@ -248,7 +247,7 @@ func TestService_SecretLifecycle(t *testing.T) {
 		t.Fatalf("sdksm.NewClient: %v", err)
 	}
 	vaultOp := sdksm.NewVaultOp(rawClient)
-	vault, err := vaultOp.Create(context.Background(), v1.CreateVault{
+	vault, err := vaultOp.Create(context.Background(), sdksm.CreateVaultParams{
 		Name:     "test-vault",
 		KmsKeyID: "990000000123",
 	})
@@ -266,7 +265,7 @@ func TestService_SecretLifecycle(t *testing.T) {
 
 	ctx := context.Background()
 
-	secrets, err := service.ListSecrets(ctx, vault.ID)
+	secrets, err := service.ListSecrets(ctx, vault.ID.Or(""))
 	if err != nil {
 		t.Fatalf("ListSecrets (empty): %v", err)
 	}
@@ -274,7 +273,7 @@ func TestService_SecretLifecycle(t *testing.T) {
 		t.Fatalf("got %d secrets, want 0: %+v", len(secrets), secrets)
 	}
 
-	setResult, err := service.SetSecret(ctx, vault.ID, "api-key", "v1-value")
+	setResult, err := service.SetSecret(ctx, vault.ID.Or(""), "api-key", "v1-value")
 	if err != nil {
 		t.Fatalf("SetSecret (v1): %v", err)
 	}
@@ -282,7 +281,7 @@ func TestService_SecretLifecycle(t *testing.T) {
 		t.Errorf("SetSecret (v1) = %+v, want {api-key 1}", setResult)
 	}
 
-	setResult, err = service.SetSecret(ctx, vault.ID, "api-key", "v2-value")
+	setResult, err = service.SetSecret(ctx, vault.ID.Or(""), "api-key", "v2-value")
 	if err != nil {
 		t.Fatalf("SetSecret (v2): %v", err)
 	}
@@ -290,7 +289,7 @@ func TestService_SecretLifecycle(t *testing.T) {
 		t.Errorf("SetSecret (v2) LatestVersion = %d, want 2", setResult.LatestVersion)
 	}
 
-	secrets, err = service.ListSecrets(ctx, vault.ID)
+	secrets, err = service.ListSecrets(ctx, vault.ID.Or(""))
 	if err != nil {
 		t.Fatalf("ListSecrets: %v", err)
 	}
@@ -301,7 +300,7 @@ func TestService_SecretLifecycle(t *testing.T) {
 		t.Errorf("secrets[0] = %+v, want {api-key 2}", secrets[0])
 	}
 
-	latest, err := service.UnveilSecret(ctx, vault.ID, "api-key", 0)
+	latest, err := service.UnveilSecret(ctx, vault.ID.Or(""), "api-key", 0)
 	if err != nil {
 		t.Fatalf("UnveilSecret (latest): %v", err)
 	}
@@ -309,7 +308,7 @@ func TestService_SecretLifecycle(t *testing.T) {
 		t.Errorf("UnveilSecret (latest) Value = %q, want %q", latest.Value, "v2-value")
 	}
 
-	v1Value, err := service.UnveilSecret(ctx, vault.ID, "api-key", 1)
+	v1Value, err := service.UnveilSecret(ctx, vault.ID.Or(""), "api-key", 1)
 	if err != nil {
 		t.Fatalf("UnveilSecret (v1): %v", err)
 	}
@@ -317,11 +316,11 @@ func TestService_SecretLifecycle(t *testing.T) {
 		t.Errorf("UnveilSecret (v1) Value = %q, want %q", v1Value.Value, "v1-value")
 	}
 
-	if err := service.DeleteSecret(ctx, vault.ID, "api-key"); err != nil {
+	if err := service.DeleteSecret(ctx, vault.ID.Or(""), "api-key"); err != nil {
 		t.Fatalf("DeleteSecret: %v", err)
 	}
 
-	secrets, err = service.ListSecrets(ctx, vault.ID)
+	secrets, err = service.ListSecrets(ctx, vault.ID.Or(""))
 	if err != nil {
 		t.Fatalf("ListSecrets (after delete): %v", err)
 	}
@@ -329,3 +328,5 @@ func TestService_SecretLifecycle(t *testing.T) {
 		t.Fatalf("got %d secrets after delete, want 0: %+v", len(secrets), secrets)
 	}
 }
+
+func ptr[T any](v T) *T { return &v }

@@ -67,11 +67,11 @@ func newTestSaclient(t *testing.T, endpoint string) *saclient.Client {
 // service methods under test have something to list.
 func seedCluster(t *testing.T, ctx context.Context, client *v1.Client) v1.ClusterID {
 	t.Helper()
-	resp, err := client.CreateCluster(ctx, &v1.CreateCluster{
+	resp, err := client.CreateCluster(ctx, &v1.CreateClusterRequest{
 		Name:               "test-cluster",
 		ServicePrincipalID: "123456789012",
-		Ports: []v1.CreateLoadBalancerPort{
-			{Port: 443, Protocol: v1.CreateLoadBalancerPortProtocolHTTPS},
+		Ports: []v1.ClusterLoadBalancerPort{
+			{Port: 443, Protocol: v1.ClusterLoadBalancerPortProtocolHTTPS},
 		},
 	})
 	if err != nil {
@@ -83,7 +83,7 @@ func seedCluster(t *testing.T, ctx context.Context, client *v1.Client) v1.Cluste
 // seedApplication creates an application directly through the SDK.
 func seedApplication(t *testing.T, ctx context.Context, client *v1.Client, clusterID v1.ClusterID) v1.ApplicationID {
 	t.Helper()
-	resp, err := client.CreateApplication(ctx, &v1.CreateApplication{
+	resp, err := client.CreateApplication(ctx, &v1.CreateApplicationRequest{
 		Name:      "test-app",
 		ClusterID: clusterID,
 	})
@@ -442,13 +442,13 @@ func TestService_DeleteAutoScalingGroup(t *testing.T) {
 
 	clusterID := seedCluster(t, ctx, rawClient)
 
-	asgResp, err := rawClient.CreateAutoScalingGroup(ctx, &v1.CreateAutoScalingGroup{
+	asgResp, err := rawClient.CreateAutoScalingGroup(ctx, &v1.CreateAutoScalingGroupRequest{
 		Name:                   "test-asg",
 		Zone:                   "is1a",
 		WorkerServiceClassPath: "cloud/apprun/dedicated/worker/1vcpu_2gb",
 		MinNodes:               1,
 		MaxNodes:               1,
-		NameServers:            []v1.IPv4{"210.188.224.10"},
+		NameServers:            []v1.Ipv4{"210.188.224.10"},
 		Interfaces: []v1.AutoScalingGroupNodeInterface{
 			{InterfaceIndex: 0, Upstream: "shared"},
 		},
@@ -489,13 +489,13 @@ func TestService_DeleteLoadBalancer(t *testing.T) {
 
 	clusterID := seedCluster(t, ctx, rawClient)
 
-	asgResp, err := rawClient.CreateAutoScalingGroup(ctx, &v1.CreateAutoScalingGroup{
+	asgResp, err := rawClient.CreateAutoScalingGroup(ctx, &v1.CreateAutoScalingGroupRequest{
 		Name:                   "test-asg",
 		Zone:                   "is1a",
 		WorkerServiceClassPath: "cloud/apprun/dedicated/worker/1vcpu_2gb",
 		MinNodes:               1,
 		MaxNodes:               1,
-		NameServers:            []v1.IPv4{"210.188.224.10"},
+		NameServers:            []v1.Ipv4{"210.188.224.10"},
 		Interfaces: []v1.AutoScalingGroupNodeInterface{
 			{InterfaceIndex: 0, Upstream: "shared"},
 		},
@@ -505,10 +505,10 @@ func TestService_DeleteLoadBalancer(t *testing.T) {
 	}
 	asgID := asgResp.AutoScalingGroup.GetAutoScalingGroupID()
 
-	lbResp, err := rawClient.CreateLoadBalancer(ctx, &v1.CreateLoadBalancer{
+	lbResp, err := rawClient.CreateLoadBalancer(ctx, &v1.CreateLoadBalancerRequest{
 		Name:             "test-lb",
 		ServiceClassPath: "cloud/apprun/dedicated/lb/1vcpu_2gb",
-		NameServers:      []v1.IPv4{"210.188.224.10"},
+		NameServers:      []v1.Ipv4{"210.188.224.10"},
 		Interfaces: []v1.LoadBalancerInterface{
 			{InterfaceIndex: 0, Upstream: "shared"},
 		},
@@ -665,13 +665,13 @@ func TestService_CreateLoadBalancer(t *testing.T) {
 	rawClient := newRawClient(t, srv.TestURL())
 
 	clusterID := seedCluster(t, ctx, rawClient)
-	asgResp, err := rawClient.CreateAutoScalingGroup(ctx, &v1.CreateAutoScalingGroup{
+	asgResp, err := rawClient.CreateAutoScalingGroup(ctx, &v1.CreateAutoScalingGroupRequest{
 		Name:                   "test-asg",
 		Zone:                   "is1a",
 		WorkerServiceClassPath: "cloud/apprun/dedicated/worker/1vcpu_2gb",
 		MinNodes:               1,
 		MaxNodes:               1,
-		NameServers:            []v1.IPv4{"210.188.224.10"},
+		NameServers:            []v1.Ipv4{"210.188.224.10"},
 		Interfaces: []v1.AutoScalingGroupNodeInterface{
 			{InterfaceIndex: 0, Upstream: "shared"},
 		},
@@ -724,13 +724,13 @@ func TestService_UpdateWorkerNodeDraining(t *testing.T) {
 
 	clusterID := seedCluster(t, ctx, rawClient)
 
-	asgResp, err := rawClient.CreateAutoScalingGroup(ctx, &v1.CreateAutoScalingGroup{
+	asgResp, err := rawClient.CreateAutoScalingGroup(ctx, &v1.CreateAutoScalingGroupRequest{
 		Name:                   "test-asg",
 		Zone:                   "is1a",
 		WorkerServiceClassPath: "cloud/apprun/dedicated/worker/1vcpu_2gb",
 		MinNodes:               1,
 		MaxNodes:               1,
-		NameServers:            []v1.IPv4{"210.188.224.10"},
+		NameServers:            []v1.Ipv4{"210.188.224.10"},
 		Interfaces: []v1.AutoScalingGroupNodeInterface{
 			{InterfaceIndex: 0, Upstream: "shared"},
 		},

@@ -168,13 +168,9 @@ func (s *ObjectStorageService) siteClient(siteID string) (*objectstorage.SiteCli
 	return objectstorage.NewSiteClient(sc, siteID)
 }
 
-// formatOptTime renders an optional v2.CreatedAt as RFC3339, or "" if unset/zero.
-func formatOptTime(v v2.OptCreatedAt) string {
-	t, ok := v.Get()
-	if !ok {
-		return ""
-	}
-	tt := time.Time(t)
+// formatOptTime renders a v2.CreatedAt as RFC3339, or "" if zero.
+func formatOptTime(v v2.CreatedAt) string {
+	tt := time.Time(v)
 	if tt.IsZero() {
 		return ""
 	}
@@ -201,13 +197,13 @@ func (s *ObjectStorageService) ListSites(ctx context.Context) ([]SiteInfo, error
 
 	result := make([]SiteInfo, 0, len(sites))
 	for _, site := range sites {
-		endpoint := site.S3Endpoint.Or("")
+		endpoint := site.S3Endpoint
 		if endpointOverride != "" {
 			endpoint = endpointOverride
 		}
 		result = append(result, SiteInfo{
-			ID:          site.ID.Or(""),
-			DisplayName: site.DisplayNameJa.Or(""),
+			ID:          site.ID,
+			DisplayName: site.DisplayNameJa,
 			Endpoint:    endpoint,
 		})
 	}
@@ -228,7 +224,7 @@ func (s *ObjectStorageService) ListAccessKeys(ctx context.Context, siteID string
 	result := make([]AccessKeyInfo, 0, len(keys))
 	for _, key := range keys {
 		result = append(result, AccessKeyInfo{
-			ID:        string(key.ID.Or("")),
+			ID:        string(key.ID),
 			SiteID:    siteID,
 			CreatedAt: formatOptTime(key.CreatedAt),
 		})
@@ -257,8 +253,8 @@ func (s *ObjectStorageService) CreateAccessKey(ctx context.Context, siteID strin
 	}
 
 	return &AccessKeyCreated{
-		ID:        string(key.ID.Or("")),
-		Secret:    string(key.Secret.Or("")),
+		ID:        string(key.ID),
+		Secret:    string(key.Secret),
 		CreatedAt: formatOptTime(key.CreatedAt),
 	}, nil
 }
@@ -286,7 +282,7 @@ func (s *ObjectStorageService) ReadAccount(ctx context.Context, siteID string) (
 	}
 	return &AccountInfo{
 		SiteID:    siteID,
-		Code:      string(account.Code.Or("")),
+		Code:      string(account.Code),
 		CreatedAt: formatOptTime(account.CreatedAt),
 	}, nil
 }
@@ -365,7 +361,7 @@ func (s *ObjectStorageService) ReadBucketEncryption(ctx context.Context, siteID,
 	}
 	return &BucketEncryptionInfo{
 		Enabled:      true,
-		KMSKeyID:     string(enc.KmsKeyID.Or("")),
+		KMSKeyID:     string(enc.KmsKeyID),
 		ConfiguredAt: formatOptTime(enc.ConfiguredAt),
 	}, nil
 }
@@ -433,8 +429,8 @@ func (s *ObjectStorageService) DisableBucketReplication(ctx context.Context, sit
 func replicationInfo(repl *v2.ModelReplication) *BucketReplicationInfo {
 	return &BucketReplicationInfo{
 		Enabled:        true,
-		DestBucketName: repl.DestBucket.Name.Or(""),
-		DestClusterID:  repl.DestBucket.ClusterID.Or(""),
+		DestBucketName: string(repl.DestBucket.Name),
+		DestClusterID:  repl.DestBucket.ClusterID,
 		ConfigStatus:   string(repl.ConfigStatus),
 		CreatedAt:      repl.CreatedAt.Format(time.RFC3339),
 	}
@@ -451,8 +447,8 @@ func (s *ObjectStorageService) ReadBucketQuota(ctx context.Context, siteID, buck
 		return nil, err
 	}
 	return &BucketQuotaInfo{
-		NumObjectsPerBucket: quota.NumObjectsPerBucket.Or(0),
-		AmountGibPerBucket:  quota.AmountGibPerBucket.Or(0),
+		NumObjectsPerBucket: quota.NumObjectsPerBucket,
+		AmountGibPerBucket:  quota.AmountGibPerBucket,
 	}, nil
 }
 
@@ -471,21 +467,21 @@ func bucketControlsInfo(controls v2.BucketControls) []BucketControlInfo {
 	result := make([]BucketControlInfo, 0, len(controls))
 	for _, c := range controls {
 		result = append(result, BucketControlInfo{
-			BucketName: string(c.BucketName.Or("")),
-			CanRead:    bool(c.CanRead.Or(false)),
-			CanWrite:   bool(c.CanWrite.Or(false)),
+			BucketName: string(c.BucketName),
+			CanRead:    bool(c.CanRead),
+			CanWrite:   bool(c.CanWrite),
 		})
 	}
 	return result
 }
 
-func toBucketControls(controls []BucketControlInfo) v2.BucketControls {
-	result := make(v2.BucketControls, 0, len(controls))
+func toBucketControls(controls []BucketControlInfo) v2.BucketControlsBody {
+	result := make(v2.BucketControlsBody, 0, len(controls))
 	for _, c := range controls {
-		result = append(result, v2.BucketControlsItem{
-			BucketName: v2.NewOptBucketName(v2.BucketName(c.BucketName)),
-			CanRead:    v2.NewOptCanRead(v2.CanRead(c.CanRead)),
-			CanWrite:   v2.NewOptCanWrite(v2.CanWrite(c.CanWrite)),
+		result = append(result, v2.BucketControlsBodyItem{
+			BucketName: v2.BucketName(c.BucketName),
+			CanRead:    v2.CanRead(c.CanRead),
+			CanWrite:   v2.CanWrite(c.CanWrite),
 		})
 	}
 	return result
@@ -493,9 +489,9 @@ func toBucketControls(controls []BucketControlInfo) v2.BucketControls {
 
 func permissionInfo(siteID string, p *v2.PermissionData) *PermissionInfo {
 	return &PermissionInfo{
-		ID:             strconv.FormatInt(int64(p.ID.Or(0)), 10),
+		ID:             strconv.FormatInt(int64(p.ID), 10),
 		SiteID:         siteID,
-		DisplayName:    string(p.DisplayName.Or("")),
+		DisplayName:    string(p.DisplayName),
 		BucketControls: bucketControlsInfo(p.BucketControls),
 		CreatedAt:      formatOptTime(p.CreatedAt),
 	}
@@ -515,9 +511,9 @@ func (s *ObjectStorageService) ListPermissions(ctx context.Context, siteID strin
 	result := make([]PermissionInfo, 0, len(items))
 	for _, item := range items {
 		result = append(result, PermissionInfo{
-			ID:             strconv.FormatInt(int64(item.ID.Or(0)), 10),
+			ID:             strconv.FormatInt(int64(item.ID), 10),
 			SiteID:         siteID,
-			DisplayName:    string(item.DisplayName.Or("")),
+			DisplayName:    string(item.DisplayName),
 			BucketControls: bucketControlsInfo(item.BucketControls),
 			CreatedAt:      formatOptTime(item.CreatedAt),
 		})
@@ -575,7 +571,7 @@ func (s *ObjectStorageService) ListPermissionAccessKeys(ctx context.Context, sit
 	result := make([]PermissionAccessKeyInfo, 0, len(keys))
 	for _, key := range keys {
 		result = append(result, PermissionAccessKeyInfo{
-			ID:           string(key.ID.Or("")),
+			ID:           string(key.ID),
 			PermissionID: permissionID,
 			SiteID:       siteID,
 			CreatedAt:    formatOptTime(key.CreatedAt),
@@ -595,8 +591,8 @@ func (s *ObjectStorageService) CreatePermissionAccessKey(ctx context.Context, si
 		return nil, err
 	}
 	return &PermissionAccessKeyCreated{
-		ID:        string(key.ID.Or("")),
-		Secret:    string(key.Secret.Or("")),
+		ID:        string(key.ID),
+		Secret:    string(key.Secret),
 		CreatedAt: formatOptTime(key.CreatedAt),
 	}, nil
 }
@@ -623,7 +619,7 @@ func (s *ObjectStorageService) ListBuckets(ctx context.Context, siteID, accessKe
 		return nil, err
 	}
 
-	endpoint := site.S3Endpoint.Or("")
+	endpoint := site.S3Endpoint
 	if !strings.HasPrefix(endpoint, "https://") && !strings.HasPrefix(endpoint, "http://") {
 		endpoint = "https://" + endpoint
 	}

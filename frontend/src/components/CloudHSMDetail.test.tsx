@@ -51,9 +51,8 @@ function makeClient(overrides: Partial<cloudhsm.ClientInfo> = {}): cloudhsm.Clie
 function makePeer(overrides: Partial<cloudhsm.PeerInfo> = {}): cloudhsm.PeerInfo {
   return new cloudhsm.PeerInfo({
     id: '112233445566',
-    index: 0,
-    status: 'UP',
-    routes: ['10.0.0.0/24'],
+    enabled: true,
+    description: '',
     ...overrides,
   });
 }
@@ -155,7 +154,7 @@ describe('CloudHSMDetail', () => {
 
     expect(CreateCloudHSMPeer).toHaveBeenCalledWith('default', '100000000001', '112233445566', 'supersecretkey');
     expect(await screen.findByText('112233445566')).toBeInTheDocument();
-    expect(screen.getByText('UP')).toBeInTheDocument();
+    expect(screen.getByText('有効')).toBeInTheDocument();
   });
 
   it('deletes a peer after confirmation', async () => {

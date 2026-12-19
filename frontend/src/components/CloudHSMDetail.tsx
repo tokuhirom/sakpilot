@@ -395,7 +395,7 @@ export function CloudHSMDetail({ profile, hsmId }: CloudHSMDetailProps) {
                 <tr>
                   <th>ルーターID</th>
                   <th>状態</th>
-                  <th>ルート</th>
+                  <th>説明</th>
                   <th></th>
                 </tr>
               </thead>
@@ -404,9 +404,9 @@ export function CloudHSMDetail({ profile, hsmId }: CloudHSMDetailProps) {
                   <tr key={p.id}>
                     <td style={{ textAlign: 'left' }}>{p.id}</td>
                     <td style={{ textAlign: 'left' }}>
-                      <span className={`status ${p.status.toLowerCase() === 'up' ? 'up' : 'down'}`}>{p.status || '-'}</span>
+                      <span className={`status ${p.enabled ? 'up' : 'down'}`}>{p.enabled ? '有効' : '無効'}</span>
                     </td>
-                    <td style={{ textAlign: 'left' }}>{p.routes && p.routes.length > 0 ? p.routes.join(', ') : '-'}</td>
+                    <td style={{ textAlign: 'left' }}>{p.description || '-'}</td>
                     <td>
                       <button
                         className="btn btn-danger btn-small"

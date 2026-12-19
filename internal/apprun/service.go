@@ -239,11 +239,11 @@ type CreateClusterParams struct {
 
 // CreateCluster クラスタを作成
 func (s *Service) CreateCluster(ctx context.Context, params CreateClusterParams) (*ClusterInfo, error) {
-	ports := make([]v1.CreateLoadBalancerPort, 0, len(params.Ports))
+	ports := make([]v1.ClusterLoadBalancerPort, 0, len(params.Ports))
 	for _, p := range params.Ports {
-		ports = append(ports, v1.CreateLoadBalancerPort{
+		ports = append(ports, v1.ClusterLoadBalancerPort{
 			Port:     uint16(p.Port),
-			Protocol: v1.CreateLoadBalancerPortProtocol(p.Protocol),
+			Protocol: v1.ClusterLoadBalancerPortProtocol(p.Protocol),
 		})
 	}
 
@@ -669,16 +669,16 @@ func (s *Service) CreateAutoScalingGroup(ctx context.Context, clusterID string, 
 		return nil, err
 	}
 
-	nameServers := make([]v1.IPv4, 0, len(params.NameServers))
+	nameServers := make([]v1.Ipv4, 0, len(params.NameServers))
 	for _, ns := range params.NameServers {
-		nameServers = append(nameServers, v1.IPv4(ns))
+		nameServers = append(nameServers, v1.Ipv4(ns))
 	}
 
 	interfaces := make([]autoscalinggroup.NodeInterface, 0, len(params.Interfaces))
 	for _, iface := range params.Interfaces {
 		ipPool := make([]v1.IpRange, 0, len(iface.IPPool))
 		for _, r := range iface.IPPool {
-			ipPool = append(ipPool, v1.IpRange{Start: v1.IPv4(r.Start), End: v1.IPv4(r.End)})
+			ipPool = append(ipPool, v1.IpRange{Start: v1.Ipv4(r.Start), End: v1.Ipv4(r.End)})
 		}
 		interfaces = append(interfaces, autoscalinggroup.NodeInterface{
 			InterfaceIndex: iface.InterfaceIndex,
@@ -781,16 +781,16 @@ func (s *Service) CreateLoadBalancer(ctx context.Context, clusterID, asgID strin
 		return nil, err
 	}
 
-	nameServers := make([]v1.IPv4, 0, len(params.NameServers))
+	nameServers := make([]v1.Ipv4, 0, len(params.NameServers))
 	for _, ns := range params.NameServers {
-		nameServers = append(nameServers, v1.IPv4(ns))
+		nameServers = append(nameServers, v1.Ipv4(ns))
 	}
 
 	interfaces := make([]loadbalancer.LoadBalancerInterface, 0, len(params.Interfaces))
 	for _, iface := range params.Interfaces {
 		ipPool := make([]v1.IpRange, 0, len(iface.IPPool))
 		for _, r := range iface.IPPool {
-			ipPool = append(ipPool, v1.IpRange{Start: v1.IPv4(r.Start), End: v1.IPv4(r.End)})
+			ipPool = append(ipPool, v1.IpRange{Start: v1.Ipv4(r.Start), End: v1.Ipv4(r.End)})
 		}
 		interfaces = append(interfaces, loadbalancer.LoadBalancerInterface{
 			InterfaceIndex:  iface.InterfaceIndex,
@@ -871,9 +871,13 @@ func (s *Service) ListWorkerNodes(ctx context.Context, clusterID, asgID string) 
 	for _, n := range list {
 		interfaces := make([]WorkerNodeInterface, 0, len(n.NetworkInterfaces))
 		for _, iface := range n.NetworkInterfaces {
+			addrs := make([]string, 0, len(iface.Addresses))
+			for _, addr := range iface.Addresses {
+				addrs = append(addrs, addr.Address)
+			}
 			interfaces = append(interfaces, WorkerNodeInterface{
 				Index:     int(iface.InterfaceIndex),
-				Addresses: iface.Addresses,
+				Addresses: addrs,
 			})
 		}
 		nodes = append(nodes, WorkerNodeInfo{
@@ -902,7 +906,7 @@ func (s *Service) ListLoadBalancerNodes(ctx context.Context, clusterID, asgID, l
 	}
 
 	lbOp := apprundedicated.NewLoadBalancerOp(s.client, v1.ClusterID(cID), v1.AutoScalingGroupID(aID))
-	list, err := lbOp.ListNodes(ctx, v1.LoadBalancerID(loadBalancerID), 30, nil) // 最小2、最大30
+	list, _, err := lbOp.ListNodes(ctx, v1.LoadBalancerID(loadBalancerID), 30, nil) // 最小2、最大30
 	if err != nil {
 		return nil, err
 	}

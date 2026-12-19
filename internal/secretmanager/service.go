@@ -92,7 +92,7 @@ func loadProfileConfig(profileName string) (*profileConfig, error) {
 
 // ListVaults Vault一覧を取得
 func (s *Service) ListVaults(ctx context.Context) ([]VaultInfo, error) {
-	vaults, err := s.vaultOp.List(ctx)
+	vaults, err := s.vaultOp.List(ctx, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -115,34 +115,29 @@ func (s *Service) GetVault(ctx context.Context, id string) (*VaultInfo, error) {
 
 // CreateVault Vaultを新規作成する
 func (s *Service) CreateVault(ctx context.Context, name, description, kmsKeyID string, tags []string) (*VaultInfo, error) {
-	req := v1.CreateVault{
+	req := secretmanager.CreateVaultParams{
 		Name:     name,
 		KmsKeyID: kmsKeyID,
 		Tags:     tags,
 	}
 	if description != "" {
-		req.Description = v1.NewOptString(description)
+		req.Description = &description
 	}
 	created, err := s.vaultOp.Create(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return s.GetVault(ctx, created.ID)
+	return s.GetVault(ctx, created.ID.Or(""))
 }
 
-// UpdateVault Vaultの名前・説明・タグを更新する。KmsKeyID(暗号化キー)は不変のため事前Readで現在値を引き継ぐ
+// UpdateVault Vaultの名前・説明・タグを更新する。KmsKeyID(暗号化キー)は不変
 func (s *Service) UpdateVault(ctx context.Context, id, name, description string, tags []string) (*VaultInfo, error) {
-	current, err := s.vaultOp.Read(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	req := v1.Vault{
-		Name:     name,
-		KmsKeyID: current.KmsKeyID,
-		Tags:     tags,
+	req := secretmanager.UpdateVaultParams{
+		Name: name,
+		Tags: tags,
 	}
 	if description != "" {
-		req.Description = v1.NewOptString(description)
+		req.Description = &description
 	}
 	updated, err := s.vaultOp.Update(ctx, id, req)
 	if err != nil {
@@ -159,7 +154,7 @@ func (s *Service) DeleteVault(ctx context.Context, id string) error {
 // ListSecrets 指定Vault内のSecret一覧を取得(値は含まない)
 func (s *Service) ListSecrets(ctx context.Context, vaultID string) ([]SecretInfo, error) {
 	secretOp := secretmanager.NewSecretOp(s.client, vaultID)
-	secrets, err := secretOp.List(ctx)
+	secrets, err := secretOp.List(ctx, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +169,7 @@ func (s *Service) ListSecrets(ctx context.Context, vaultID string) ([]SecretInfo
 // SetSecret Secretを作成/更新する(同名のSecretが既に存在する場合は新しいバージョンとして追加される)
 func (s *Service) SetSecret(ctx context.Context, vaultID, name, value string) (*SecretInfo, error) {
 	secretOp := secretmanager.NewSecretOp(s.client, vaultID)
-	created, err := secretOp.Create(ctx, v1.CreateSecret{Name: name, Value: value})
+	created, err := secretOp.Create(ctx, secretmanager.CreateSecretParams{Name: name, Value: value})
 	if err != nil {
 		return nil, err
 	}
@@ -184,22 +179,21 @@ func (s *Service) SetSecret(ctx context.Context, vaultID, name, value string) (*
 // DeleteSecret Secretを削除(全バージョン削除)
 func (s *Service) DeleteSecret(ctx context.Context, vaultID, name string) error {
 	secretOp := secretmanager.NewSecretOp(s.client, vaultID)
-	return secretOp.Delete(ctx, v1.DeleteSecret{Name: name})
+	return secretOp.Delete(ctx, name)
 }
 
 // UnveilSecret Secretの値を取得する。versionが0以下の場合は最新バージョンを取得する
 func (s *Service) UnveilSecret(ctx context.Context, vaultID, name string, version int) (*SecretValue, error) {
 	secretOp := secretmanager.NewSecretOp(s.client, vaultID)
-	req := v1.Unveil{Name: name}
+	req := secretmanager.UnveilParams{Name: name}
 	if version > 0 {
-		req.Version = v1.NewOptNilInt(version)
+		req.Version = &version
 	}
 	res, err := secretOp.Unveil(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	resolvedVersion, _ := res.Version.Get()
-	return &SecretValue{Name: res.Name, Version: resolvedVersion, Value: res.Value}, nil
+	return &SecretValue{Name: res.Name, Version: res.Version, Value: res.Value}, nil
 }
 
 // toVaultInfo v1.Vault を VaultInfo に変換
@@ -207,7 +201,7 @@ func toVaultInfo(v *v1.Vault) *VaultInfo {
 	return &VaultInfo{
 		ID:          v.ID,
 		Name:        v.Name,
-		Description: v.Description.Or(""),
+		Description: v.Description,
 		KmsKeyID:    v.KmsKeyID,
 		Tags:        v.Tags,
 		CreatedAt:   parseDateTime(v.CreatedAt).Format(time.RFC3339),
