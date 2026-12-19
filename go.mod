@@ -12,7 +12,7 @@ require (
 	github.com/sacloud/sacloud-sdk-go v0.0.2-0.20260814002005-eb1580006797
 	github.com/sacloud/sakumock v0.8.1-0.20260814053102-2d61a37ed29e
 	github.com/wailsapp/wails/v2 v2.17.3
-	github.com/zalando/go-keyring v0.2.8
+	github.com/zalando/go-keyring v0.2.9
 )
 
 require (
