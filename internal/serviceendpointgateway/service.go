@@ -179,7 +179,7 @@ func (s *Service) Create(ctx context.Context, params CreateParams) (*ApplianceIn
 		servers = append(servers, v1.ModelsRemarkServerRemark{IPAddress: ip})
 	}
 
-	res, err := s.segOp.Create(ctx, v1.ModelsApplianceApplianceCreateRequest{
+	res, err := s.segOp.Create(ctx, v1.ModelsApplianceCreateServiceEndpointGatewayRequest{
 		Appliance: v1.ModelsApplianceApplianceCreateBody{
 			Remark: v1.ModelsRemarkApplianceCreateRemark{
 				Switch:  v1.ModelsRemarkSwitchRemark{ID: params.SwitchID},
@@ -218,7 +218,7 @@ func (s *Service) Update(ctx context.Context, id string, params UpdateParams) (*
 		dnsForwardingEnabled = v1.ModelsSettingsDNSForwardingSettingsEnabledTrue
 	}
 
-	res, err := s.segOp.Update(ctx, id, v1.ModelsApplianceApplianceUpdateRequest{
+	res, err := s.segOp.Update(ctx, id, v1.ModelsApplianceUpdateServiceEndpointGatewayRequest{
 		Appliance: v1.ModelsApplianceApplianceUpdateBody{
 			Settings: v1.ModelsSettingsApplianceSettings{
 				ServiceEndpointGateway: v1.ModelsSettingsServiceEndpointGatewaySettings{

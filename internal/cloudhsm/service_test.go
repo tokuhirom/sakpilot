@@ -54,8 +54,8 @@ func TestService_ListCloudHSMs(t *testing.T) {
 	created, err := hsmOp.Create(context.Background(), sdkcloudhsm.CloudHSMCreateParams{
 		Name:               "test-hsm",
 		Tags:               []string{"env:test"},
-		Ipv4NetworkAddress: "192.168.0.0",
-		Ipv4PrefixLength:   24,
+		IPv4NetworkAddress: "192.168.0.0",
+		IPv4PrefixLength:   24,
 	})
 	if err != nil {
 		t.Fatalf("seed Create: %v", err)
@@ -72,8 +72,8 @@ func TestService_ListCloudHSMs(t *testing.T) {
 	}
 
 	got := hsms[0]
-	if got.ID != created.ID {
-		t.Errorf("ID = %q, want %q", got.ID, created.ID)
+	if got.ID != created.ID.Or("") {
+		t.Errorf("ID = %q, want %q", got.ID, created.ID.Or(""))
 	}
 	if got.Name != "test-hsm" {
 		t.Errorf("Name = %q, want %q", got.Name, "test-hsm")
@@ -250,15 +250,10 @@ func TestService_ClientCRUD(t *testing.T) {
 	if updated.Name != "test-client-renamed" {
 		t.Errorf("Name = %q, want %q", updated.Name, "test-client-renamed")
 	}
-	// NOTE: sacloud-sdk-go's ClientOp.Update intentionally omits Certificate
-	// from the update request (the SDK's own comment says the field "cannot
-	// be updated"), on the assumption the real API preserves it server-side
-	// when absent. sakumock instead overwrites the stored certificate with
-	// the empty value it receives, so it comes back blank here. See
-	// docs/upstream-issues.md for details; this is a sakumock-only quirk we
-	// cannot fix from SakPilot.
-	if updated.Certificate != "" {
-		t.Errorf("Certificate = %q, want empty (sakumock clears it on update, see docs/upstream-issues.md)", updated.Certificate)
+	// sakumock v0.17 preserves the stored certificate when the update
+	// request omits it, matching the SDK's assumption that it is immutable.
+	if updated.Certificate != created.Certificate {
+		t.Errorf("Certificate changed on rename: got %q, want %q", updated.Certificate, created.Certificate)
 	}
 
 	if err := service.DeleteClient(context.Background(), hsm.ID, created.ID); err != nil {

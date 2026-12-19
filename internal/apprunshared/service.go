@@ -277,7 +277,7 @@ func (s *Service) CreateApplication(ctx context.Context, params CreateApplicatio
 	fmt.Printf("[AppRunShared] CreateApplication: name=%s\n", params.Name)
 	applicationOp := apprun.NewApplicationOp(s.client)
 
-	registry := v1.PostApplicationBodyComponentsItemDeploySourceContainerRegistry{
+	registry := v1.CreateApplicationBodyComponentsItemDeploySourceContainerRegistry{
 		Image: params.Image,
 	}
 	if params.RegistryServer != nil {
@@ -290,24 +290,24 @@ func (s *Service) CreateApplication(ctx context.Context, params CreateApplicatio
 		registry.Password = v1.NewOptNilString(*params.RegistryPassword)
 	}
 
-	component := v1.PostApplicationBodyComponentsItem{
+	component := v1.CreateApplicationBodyComponentsItem{
 		Name:      params.ComponentName,
-		MaxCPU:    v1.PostApplicationBodyComponentsItemMaxCPU(params.MaxCPU),
-		MaxMemory: v1.PostApplicationBodyComponentsItemMaxMemory(params.MaxMemory),
-		DeploySource: v1.PostApplicationBodyComponentsItemDeploySource{
-			ContainerRegistry: v1.NewOptPostApplicationBodyComponentsItemDeploySourceContainerRegistry(registry),
+		MaxCPU:    v1.CreateApplicationBodyComponentsItemMaxCPU(params.MaxCPU),
+		MaxMemory: v1.CreateApplicationBodyComponentsItemMaxMemory(params.MaxMemory),
+		DeploySource: v1.CreateApplicationBodyComponentsItemDeploySource{
+			ContainerRegistry: v1.NewOptCreateApplicationBodyComponentsItemDeploySourceContainerRegistry(registry),
 		},
 	}
 
 	if len(params.EnvVars) > 0 {
-		envItems := make([]v1.PostApplicationBodyComponentsItemEnvItem, 0, len(params.EnvVars))
+		envItems := make(v1.RequestEnv, 0, len(params.EnvVars))
 		for _, e := range params.EnvVars {
-			envItems = append(envItems, v1.PostApplicationBodyComponentsItemEnvItem{
-				Key:   v1.NewOptString(e.Key),
-				Value: v1.NewOptString(e.Value),
+			envItems = append(envItems, v1.RequestEnvItem{
+				Key:   e.Key,
+				Value: e.Value,
 			})
 		}
-		component.Env = v1.NewOptNilPostApplicationBodyComponentsItemEnvItemArray(envItems)
+		component.Env = v1.NewOptNilRequestEnv(envItems)
 	}
 
 	if params.ProbePath != nil {
@@ -315,9 +315,9 @@ func (s *Service) CreateApplication(ctx context.Context, params CreateApplicatio
 		if params.ProbePort != nil {
 			port = *params.ProbePort
 		}
-		component.Probe = v1.NewOptNilPostApplicationBodyComponentsItemProbe(v1.PostApplicationBodyComponentsItemProbe{
-			HTTPGet: v1.NewOptNilPostApplicationBodyComponentsItemProbeHTTPGet(
-				v1.PostApplicationBodyComponentsItemProbeHTTPGet{
+		component.Probe = v1.NewOptNilCreateApplicationBodyComponentsItemProbe(v1.CreateApplicationBodyComponentsItemProbe{
+			HTTPGet: v1.NewOptNilCreateApplicationBodyComponentsItemProbeHTTPGet(
+				v1.CreateApplicationBodyComponentsItemProbeHTTPGet{
 					Path: *params.ProbePath,
 					Port: port,
 				},
@@ -325,13 +325,13 @@ func (s *Service) CreateApplication(ctx context.Context, params CreateApplicatio
 		})
 	}
 
-	body := &v1.PostApplicationBody{
+	body := &v1.CreateApplicationBody{
 		Name:           params.Name,
 		TimeoutSeconds: params.TimeoutSeconds,
 		Port:           params.Port,
 		MinScale:       params.MinScale,
 		MaxScale:       params.MaxScale,
-		Components:     []v1.PostApplicationBodyComponentsItem{component},
+		Components:     []v1.CreateApplicationBodyComponentsItem{component},
 	}
 	if params.ScaleTargetConcurrency != nil {
 		body.ScaleTargetConcurrency = v1.NewOptInt(*params.ScaleTargetConcurrency)
@@ -410,15 +410,15 @@ func (s *Service) UpdateTraffics(ctx context.Context, appID string, params []Upd
 	fmt.Printf("[AppRunShared] UpdateTraffics: appID=%s\n", appID)
 	trafficOp := apprun.NewTrafficOp(s.client)
 
-	body := make(v1.PutTrafficsBody, 0, len(params))
+	body := make(v1.UpdateTrafficBody, 0, len(params))
 	for _, p := range params {
 		if p.IsLatestVersion {
-			body = append(body, v1.NewPutTrafficsBodyItem0PutTrafficsBodyItem(v1.PutTrafficsBodyItem0{
+			body = append(body, v1.NewUpdateTrafficBodyItem0UpdateTrafficBodyItem(v1.UpdateTrafficBodyItem0{
 				IsLatestVersion: true,
 				Percent:         p.Percent,
 			}))
 		} else {
-			body = append(body, v1.NewPutTrafficsBodyItem1PutTrafficsBodyItem(v1.PutTrafficsBodyItem1{
+			body = append(body, v1.NewUpdateTrafficBodyItem1UpdateTrafficBodyItem(v1.UpdateTrafficBodyItem1{
 				VersionName: p.VersionName,
 				Percent:     p.Percent,
 			}))

@@ -142,7 +142,7 @@ func (s *Service) CreateDestination(ctx context.Context, name, description, dest
 			Description: description,
 			Tags:        tags,
 			Icon:        v1.NilCommonServiceItemIcon{Null: true},
-			Settings:    destinationSettings(destType, value),
+			Settings:    postSettingsDestination(destinationSettings(destType, value)),
 		},
 	}
 	created, err := s.destinationOp.Create(ctx, req)
@@ -160,7 +160,7 @@ func (s *Service) UpdateDestination(ctx context.Context, id, name, description, 
 			Description: description,
 			Tags:        tags,
 			Icon:        v1.NilCommonServiceItemIcon{Null: true},
-			Settings:    v1.NewOptCommonServiceItemSettings(destinationSettings(destType, value)),
+			Settings:    v1.NewOptPutCommonServiceItemRequestCommonServiceItemSettings(putSettingsDestination(destinationSettings(destType, value))),
 		},
 	}
 	updated, err := s.destinationOp.Update(ctx, id, req)
@@ -205,7 +205,7 @@ func (s *Service) CreateGroup(ctx context.Context, name, description string, des
 			Description: description,
 			Tags:        tags,
 			Icon:        v1.NilCommonServiceItemIcon{Null: true},
-			Settings:    groupSettings(destinationIDs),
+			Settings:    postSettingsGroup(groupSettings(destinationIDs)),
 		},
 	}
 	created, err := s.groupOp.Create(ctx, req)
@@ -223,7 +223,7 @@ func (s *Service) UpdateGroup(ctx context.Context, id, name, description string,
 			Description: description,
 			Tags:        tags,
 			Icon:        v1.NilCommonServiceItemIcon{Null: true},
-			Settings:    v1.NewOptCommonServiceItemSettings(groupSettings(destinationIDs)),
+			Settings:    v1.NewOptPutCommonServiceItemRequestCommonServiceItemSettings(putSettingsGroup(groupSettings(destinationIDs))),
 		},
 	}
 	updated, err := s.groupOp.Update(ctx, id, req)
@@ -240,7 +240,7 @@ func (s *Service) DeleteGroup(ctx context.Context, id string) error {
 
 // SendGroupMessage グループ宛にテスト通知メッセージを送信する
 func (s *Service) SendGroupMessage(ctx context.Context, id, message string) (bool, error) {
-	resp, err := s.groupOp.SendMessage(ctx, id, v1.SendNotificationMessageRequest{Message: message})
+	resp, err := s.groupOp.SendMessage(ctx, id, v1.SendNotificationRequest{Message: message})
 	if err != nil {
 		return false, err
 	}
@@ -277,7 +277,7 @@ func (s *Service) CreateRouting(ctx context.Context, name, description, sourceID
 			Description: description,
 			Tags:        tags,
 			Icon:        v1.NilCommonServiceItemIcon{Null: true},
-			Settings:    routingSettings(sourceID, targetGroupID, matchLabels, priorityRank),
+			Settings:    postSettingsRouting(routingSettings(sourceID, targetGroupID, matchLabels, priorityRank)),
 		},
 	}
 	created, err := s.routingOp.Create(ctx, req)
@@ -295,7 +295,7 @@ func (s *Service) UpdateRouting(ctx context.Context, id, name, description, sour
 			Description: description,
 			Tags:        tags,
 			Icon:        v1.NilCommonServiceItemIcon{Null: true},
-			Settings:    v1.NewOptCommonServiceItemSettings(routingSettings(sourceID, targetGroupID, matchLabels, priorityRank)),
+			Settings:    v1.NewOptPutCommonServiceItemRequestCommonServiceItemSettings(putSettingsRouting(routingSettings(sourceID, targetGroupID, matchLabels, priorityRank))),
 		},
 	}
 	updated, err := s.routingOp.Update(ctx, id, req)
@@ -310,43 +310,64 @@ func (s *Service) DeleteRouting(ctx context.Context, id string) error {
 	return s.routingOp.Delete(ctx, id)
 }
 
-func destinationSettings(destType, value string) v1.CommonServiceItemSettings {
-	return v1.CommonServiceItemSettings{
-		Type: v1.DestinationSettingsCommonServiceItemSettings,
-		DestinationSettings: v1.DestinationSettings{
-			Type:  v1.DestinationSettingsType(destType),
-			Value: value,
-		},
+func destinationSettings(destType, value string) v1.CommonServiceItemDestinationSettings {
+	return v1.CommonServiceItemDestinationSettings{
+		Type:  v1.CommonServiceItemDestinationSettingsType(destType),
+		Value: value,
 	}
 }
 
-func groupSettings(destinationIDs []string) v1.CommonServiceItemSettings {
-	return v1.CommonServiceItemSettings{
-		Type: v1.GroupSettingsCommonServiceItemSettings,
-		GroupSettings: v1.GroupSettings{
-			Destinations: destinationIDs,
-		},
+func groupSettings(destinationIDs []string) v1.CommonServiceItemGroupSettings {
+	return v1.CommonServiceItemGroupSettings{
+		Destinations: destinationIDs,
 	}
 }
 
-func routingSettings(sourceID, targetGroupID string, matchLabels []MatchLabel, priorityRank int) v1.CommonServiceItemSettings {
-	items := make([]v1.RoutingSettingsMatchLabelsItem, 0, len(matchLabels))
+func routingSettings(sourceID, targetGroupID string, matchLabels []MatchLabel, priorityRank int) v1.CommonServiceItemRoutingSettings {
+	items := make([]v1.CommonServiceItemRoutingSettingsMatchLabelsItem, 0, len(matchLabels))
 	for _, l := range matchLabels {
-		items = append(items, v1.RoutingSettingsMatchLabelsItem{Name: l.Name, Value: l.Value})
+		items = append(items, v1.CommonServiceItemRoutingSettingsMatchLabelsItem{Name: l.Name, Value: l.Value})
 	}
-	return v1.CommonServiceItemSettings{
-		Type: v1.RoutingSettingsCommonServiceItemSettings,
-		RoutingSettings: v1.RoutingSettings{
-			MatchLabels:   items,
-			SourceID:      sourceID,
-			TargetGroupID: targetGroupID,
-			PriorityRank:  priorityRank,
-		},
+	return v1.CommonServiceItemRoutingSettings{
+		MatchLabels:   items,
+		SourceID:      sourceID,
+		TargetGroupID: targetGroupID,
+		PriorityRank:  priorityRank,
 	}
+}
+
+func postSettingsDestination(v v1.CommonServiceItemDestinationSettings) (s v1.PostCommonServiceItemRequestCommonServiceItemSettings) {
+	s.SetCommonServiceItemDestinationSettings(v)
+	return s
+}
+
+func postSettingsGroup(v v1.CommonServiceItemGroupSettings) (s v1.PostCommonServiceItemRequestCommonServiceItemSettings) {
+	s.SetCommonServiceItemGroupSettings(v)
+	return s
+}
+
+func postSettingsRouting(v v1.CommonServiceItemRoutingSettings) (s v1.PostCommonServiceItemRequestCommonServiceItemSettings) {
+	s.SetCommonServiceItemRoutingSettings(v)
+	return s
+}
+
+func putSettingsDestination(v v1.CommonServiceItemDestinationSettings) (s v1.PutCommonServiceItemRequestCommonServiceItemSettings) {
+	s.SetCommonServiceItemDestinationSettings(v)
+	return s
+}
+
+func putSettingsGroup(v v1.CommonServiceItemGroupSettings) (s v1.PutCommonServiceItemRequestCommonServiceItemSettings) {
+	s.SetCommonServiceItemGroupSettings(v)
+	return s
+}
+
+func putSettingsRouting(v v1.CommonServiceItemRoutingSettings) (s v1.PutCommonServiceItemRequestCommonServiceItemSettings) {
+	s.SetCommonServiceItemRoutingSettings(v)
+	return s
 }
 
 func toDestinationInfo(item *v1.CommonServiceItem) *DestinationInfo {
-	settings, _ := item.Settings.GetDestinationSettings()
+	settings, _ := item.Settings.GetCommonServiceItemDestinationSettings()
 	return &DestinationInfo{
 		ID:          item.ID,
 		Name:        item.Name,
@@ -360,7 +381,7 @@ func toDestinationInfo(item *v1.CommonServiceItem) *DestinationInfo {
 }
 
 func toGroupInfo(item *v1.CommonServiceItem) *GroupInfo {
-	settings, _ := item.Settings.GetGroupSettings()
+	settings, _ := item.Settings.GetCommonServiceItemGroupSettings()
 	return &GroupInfo{
 		ID:           item.ID,
 		Name:         item.Name,
@@ -373,7 +394,7 @@ func toGroupInfo(item *v1.CommonServiceItem) *GroupInfo {
 }
 
 func toRoutingInfo(item *v1.CommonServiceItem) *RoutingInfo {
-	settings, _ := item.Settings.GetRoutingSettings()
+	settings, _ := item.Settings.GetCommonServiceItemRoutingSettings()
 	labels := make([]MatchLabel, 0, len(settings.MatchLabels))
 	for _, l := range settings.MatchLabels {
 		labels = append(labels, MatchLabel{Name: l.Name, Value: l.Value})

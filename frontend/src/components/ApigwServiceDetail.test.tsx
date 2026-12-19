@@ -130,7 +130,7 @@ describe('ApigwServiceDetail', () => {
     await user.click(screen.getByRole('button', { name: '作成する' }));
 
     expect(CreateApigwRoute).toHaveBeenCalledWith(
-      'default', 'svc-1', 'my_route', 'http,https', '/foo', [], [], 0, 0, true, false, []
+      'default', 'svc-1', 'my_route', 'https', '/foo', [], [], 0, 0, true, false, []
     );
     expect(await screen.findByText('my_route')).toBeInTheDocument();
   });

@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { KMSList } from './KMSList';
 import { kms } from '../../wailsjs/go/models';
-import { GetKMSKeys, DeleteKMSKey, CreateKMSKey } from '../../wailsjs/go/main/App';
+import { GetKMSKeys, ScheduleKMSKeyDestruction, CreateKMSKey } from '../../wailsjs/go/main/App';
 
 vi.mock('../../wailsjs/go/main/App');
 
@@ -17,6 +17,7 @@ function makeKey(overrides: Partial<kms.KeyInfo> = {}): kms.KeyInfo {
     latestVersion: 1,
     tags: [],
     createdAt: '2026-01-01T00:00:00+09:00',
+    deletionScheduledAfter: '',
     ...overrides,
   });
 }
@@ -24,7 +25,7 @@ function makeKey(overrides: Partial<kms.KeyInfo> = {}): kms.KeyInfo {
 describe('KMSList', () => {
   beforeEach(() => {
     vi.mocked(GetKMSKeys).mockReset();
-    vi.mocked(DeleteKMSKey).mockReset();
+    vi.mocked(ScheduleKMSKeyDestruction).mockReset();
     vi.mocked(CreateKMSKey).mockReset();
   });
 
@@ -59,30 +60,49 @@ describe('KMSList', () => {
     expect(onSelectKey).toHaveBeenCalledWith('123456789012');
   });
 
-  it('deletes a key after confirmation without triggering navigation, then reloads the list', async () => {
+  it('schedules key destruction after confirmation without triggering navigation, then reloads the list', async () => {
     vi.mocked(GetKMSKeys)
       .mockResolvedValueOnce([makeKey()])
-      .mockResolvedValueOnce([]);
-    vi.mocked(DeleteKMSKey).mockResolvedValueOnce(undefined);
+      .mockResolvedValueOnce([makeKey({ status: 'pending_destruction', deletionScheduledAfter: '2026-02-01T00:00:00+09:00' })]);
+    vi.mocked(ScheduleKMSKeyDestruction).mockResolvedValueOnce(undefined);
     const onSelectKey = vi.fn();
     const user = userEvent.setup();
 
     render(<KMSList profile="default" onSelectKey={onSelectKey} />);
     await screen.findByText('my-kms-key');
 
-    await user.click(screen.getByRole('button', { name: '削除' }));
+    await user.click(screen.getByRole('button', { name: '削除予約' }));
 
     expect(onSelectKey).not.toHaveBeenCalled();
-    expect(await screen.findByText('KMSキー「my-kms-key」を削除しますか？')).toBeInTheDocument();
+    expect(await screen.findByText('KMSキー「my-kms-key」の削除を予約しますか？')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '削除する' }));
+    const days = screen.getByLabelText('削除までの日数 (7〜90日)');
+    await user.clear(days);
+    await user.type(days, '14');
+    await user.click(screen.getByRole('button', { name: '削除を予約する' }));
 
     await waitFor(() => {
-      expect(DeleteKMSKey).toHaveBeenCalledWith('default', '123456789012');
+      expect(ScheduleKMSKeyDestruction).toHaveBeenCalledWith('default', '123456789012', 14);
     });
-    await waitFor(() => {
-      expect(GetKMSKeys).toHaveBeenCalledTimes(2);
-    });
+    expect(await screen.findByText('削除予定')).toBeInTheDocument();
+    expect(screen.getByText(/^削除予定日時: 2026\/0[12]\/\d{2} \d{2}:\d{2}$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '削除予約' })).toBeDisabled();
+  });
+
+  it('does not allow scheduling destruction outside 7 to 90 days', async () => {
+    vi.mocked(GetKMSKeys).mockResolvedValueOnce([makeKey()]);
+    const user = userEvent.setup();
+
+    render(<KMSList profile="default" onSelectKey={() => {}} />);
+    await screen.findByText('my-kms-key');
+
+    await user.click(screen.getByRole('button', { name: '削除予約' }));
+    const days = screen.getByLabelText('削除までの日数 (7〜90日)');
+    await user.clear(days);
+    await user.type(days, '3');
+
+    expect(screen.getByRole('button', { name: '削除を予約する' })).toBeDisabled();
+    expect(ScheduleKMSKeyDestruction).not.toHaveBeenCalled();
   });
 
   it('creates a key with the entered fields, then reloads the list', async () => {

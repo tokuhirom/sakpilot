@@ -44,10 +44,9 @@ type ClientInfo struct {
 
 // PeerInfo CloudHSMピア(VPN対向ルーター)情報
 type PeerInfo struct {
-	ID     string   `json:"id"`
-	Index  int      `json:"index"`
-	Status string   `json:"status"`
-	Routes []string `json:"routes"`
+	ID          string `json:"id"`
+	Enabled     bool   `json:"enabled"`
+	Description string `json:"description"`
 }
 
 // LicenseInfo CloudHSMソフトウェアライセンス情報。HSM本体とは独立したトップレベルリソース
@@ -117,7 +116,7 @@ func loadProfileConfig(profileName string) (*profileConfig, error) {
 
 // ListCloudHSMs CloudHSM一覧を取得
 func (s *Service) ListCloudHSMs(ctx context.Context) ([]CloudHSMInfo, error) {
-	hsms, err := s.hsmOp.List(ctx)
+	hsms, err := s.hsmOp.List(ctx, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -142,8 +141,8 @@ func (s *Service) CreateCloudHSM(ctx context.Context, name, description string, 
 	params := cloudhsm.CloudHSMCreateParams{
 		Name:               name,
 		Tags:               tags,
-		Ipv4NetworkAddress: ipv4NetworkAddress,
-		Ipv4PrefixLength:   ipv4PrefixLength,
+		IPv4NetworkAddress: ipv4NetworkAddress,
+		IPv4PrefixLength:   ipv4PrefixLength,
 	}
 	if description != "" {
 		params.Description = &description
@@ -152,7 +151,7 @@ func (s *Service) CreateCloudHSM(ctx context.Context, name, description string, 
 	if err != nil {
 		return nil, err
 	}
-	return s.GetCloudHSM(ctx, created.ID)
+	return s.GetCloudHSM(ctx, created.ID.Or(""))
 }
 
 // UpdateCloudHSM CloudHSMの名前・説明・タグを更新する。Ipv4NetworkAddress/Ipv4PrefixLength
@@ -165,8 +164,8 @@ func (s *Service) UpdateCloudHSM(ctx context.Context, id, name, description stri
 	params := cloudhsm.CloudHSMUpdateParams{
 		Name:               name,
 		Tags:               tags,
-		Ipv4NetworkAddress: current.Ipv4NetworkAddress,
-		Ipv4PrefixLength:   current.Ipv4PrefixLength,
+		IPv4NetworkAddress: current.IPv4NetworkAddress,
+		IPv4PrefixLength:   current.IPv4PrefixLength,
 	}
 	if description != "" {
 		params.Description = &description
@@ -207,7 +206,7 @@ func (s *Service) ListClients(ctx context.Context, hsmID string) ([]ClientInfo, 
 	if err != nil {
 		return nil, err
 	}
-	clients, err := op.List(ctx)
+	clients, err := op.List(ctx, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +236,7 @@ func (s *Service) UpdateClient(ctx context.Context, hsmID, clientID, name string
 	if err != nil {
 		return nil, err
 	}
-	updated, err := op.Update(ctx, clientID, cloudhsm.CloudHSMClientUpdateParams{Name: name})
+	updated, err := op.Update(ctx, clientID, name)
 	if err != nil {
 		return nil, err
 	}
@@ -291,7 +290,7 @@ func (s *Service) DeletePeer(ctx context.Context, hsmID, peerID string) error {
 
 // ListLicenses ソフトウェアライセンス一覧を取得
 func (s *Service) ListLicenses(ctx context.Context) ([]LicenseInfo, error) {
-	licenses, err := s.licenseOp.List(ctx)
+	licenses, err := s.licenseOp.List(ctx, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -324,14 +323,14 @@ func (s *Service) CreateLicense(ctx context.Context, name, description string, t
 	if created == nil {
 		return nil, fmt.Errorf("cloudhsm: license creation returned no data")
 	}
-	return s.GetLicense(ctx, created.ID)
+	return s.GetLicense(ctx, created.ID.Or(""))
 }
 
 // UpdateLicense ソフトウェアライセンスの名前・説明・タグを更新する
 func (s *Service) UpdateLicense(ctx context.Context, id, name, description string, tags []string) (*LicenseInfo, error) {
 	updated, err := s.licenseOp.Update(ctx, id, cloudhsm.CloudHSMSoftwareLicenseUpdateParams{
 		Name:        name,
-		Description: description,
+		Description: &description,
 		Tags:        tags,
 	})
 	if err != nil {
@@ -350,12 +349,12 @@ func toCloudHSMInfo(h *v1.CloudHSM) *CloudHSMInfo {
 	return &CloudHSMInfo{
 		ID:                 h.ID,
 		Name:               h.Name,
-		Description:        h.Description.Or(""),
+		Description:        h.Description,
 		Availability:       string(h.Availability),
 		Tags:               h.Tags,
-		Ipv4NetworkAddress: h.Ipv4NetworkAddress,
-		Ipv4PrefixLength:   h.Ipv4PrefixLength,
-		Ipv4Address:        h.Ipv4Address,
+		Ipv4NetworkAddress: h.IPv4NetworkAddress,
+		Ipv4PrefixLength:   h.IPv4PrefixLength,
+		Ipv4Address:        h.IPv4Address,
 		CreatedAt:          formatDateTime(h.CreatedAt),
 		ModifiedAt:         formatDateTime(h.ModifiedAt),
 	}
@@ -375,19 +374,10 @@ func toClientInfo(c *v1.CloudHSMClient) *ClientInfo {
 
 // toPeerInfo v1.CloudHSMPeer を PeerInfo に変換
 func toPeerInfo(p *v1.CloudHSMPeer) *PeerInfo {
-	index := 0
-	if v, ok := p.Index.Get(); ok {
-		index = v
-	}
-	status := ""
-	if v, ok := p.Status.Get(); ok {
-		status = string(v)
-	}
 	return &PeerInfo{
-		ID:     p.ID,
-		Index:  index,
-		Status: status,
-		Routes: p.Routes,
+		ID:          p.ID,
+		Enabled:     p.Enabled.Or(false),
+		Description: p.Description.Or(""),
 	}
 }
 

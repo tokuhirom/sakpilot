@@ -149,7 +149,7 @@ func loadProfileConfig(profileName string) (*profileConfig, error) {
 
 // ListWorkflows ワークフロー一覧を取得
 func (s *Service) ListWorkflows(ctx context.Context) ([]WorkflowInfo, error) {
-	resp, err := s.workflowOp.List(ctx, v1.ListWorkflowParams{})
+	resp, err := s.workflowOp.List(ctx, v1.ListWorkflowsParams{})
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +219,7 @@ func (s *Service) CreateWorkflow(ctx context.Context, name, description, runbook
 
 // UpdateWorkflow ワークフローの基本情報を更新する
 func (s *Service) UpdateWorkflow(ctx context.Context, id, name, description string, publish, logging bool, concurrencyMode string, tags []string) (*WorkflowInfo, error) {
-	req := v1.UpdateWorkflowReq{
+	req := v1.PatchWorkflowReq{
 		Name:        v1.NewOptString(name),
 		Description: v1.NewOptString(description),
 		Publish:     v1.NewOptBool(publish),
@@ -227,7 +227,7 @@ func (s *Service) UpdateWorkflow(ctx context.Context, id, name, description stri
 		Tags:        toUpdateWorkflowReqTags(tags),
 	}
 	if concurrencyMode != "" {
-		req.ConcurrencyMode = v1.NewOptUpdateWorkflowReqConcurrencyMode(v1.UpdateWorkflowReqConcurrencyMode(concurrencyMode))
+		req.ConcurrencyMode = v1.NewOptPatchWorkflowReqConcurrencyMode(v1.PatchWorkflowReqConcurrencyMode(concurrencyMode))
 	}
 	if _, err := s.workflowOp.Update(ctx, id, req); err != nil {
 		return nil, err
@@ -242,7 +242,7 @@ func (s *Service) DeleteWorkflow(ctx context.Context, id string) error {
 
 // ListRevisions リビジョン一覧を取得
 func (s *Service) ListRevisions(ctx context.Context, workflowID string) ([]RevisionInfo, error) {
-	resp, err := s.revisionOp.List(ctx, v1.ListWorkflowRevisionsParams{ID: workflowID})
+	resp, err := s.revisionOp.List(ctx, v1.ListRevisionsParams{ID: workflowID})
 	if err != nil {
 		return nil, err
 	}
@@ -262,7 +262,7 @@ func (s *Service) ListRevisions(ctx context.Context, workflowID string) ([]Revis
 
 // CreateRevision 新規リビジョンを作成する
 func (s *Service) CreateRevision(ctx context.Context, workflowID, runbook, revisionAlias string) (*RevisionInfo, error) {
-	req := v1.CreateWorkflowRevisionReq{Runbook: runbook}
+	req := v1.CreateRevisionReq{Runbook: runbook}
 	if revisionAlias != "" {
 		req.RevisionAlias = v1.NewOptString(revisionAlias)
 	}
@@ -282,7 +282,7 @@ func (s *Service) CreateRevision(ctx context.Context, workflowID, runbook, revis
 
 // UpdateRevisionAlias リビジョンのAliasを更新する
 func (s *Service) UpdateRevisionAlias(ctx context.Context, workflowID string, revisionNumber int, revisionAlias string) (*RevisionInfo, error) {
-	r, err := s.revisionOp.UpdateAlias(ctx, workflowID, revisionNumber, v1.UpdateWorkflowRevisionAliasReq{RevisionAlias: revisionAlias})
+	r, err := s.revisionOp.UpdateAlias(ctx, workflowID, revisionNumber, v1.UpdateRevisionAliasReq{RevisionAlias: revisionAlias})
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +303,7 @@ func (s *Service) DeleteRevisionAlias(ctx context.Context, workflowID string, re
 
 // ListExecutions 実行一覧を取得
 func (s *Service) ListExecutions(ctx context.Context, workflowID string) ([]ExecutionInfo, error) {
-	resp, err := s.executionOp.List(ctx, v1.ListExecutionParams{ID: workflowID})
+	resp, err := s.executionOp.List(ctx, v1.ListExecutionsParams{ID: workflowID})
 	if err != nil {
 		return nil, err
 	}
@@ -394,7 +394,7 @@ func (s *Service) DeleteExecution(ctx context.Context, workflowID, executionID s
 
 // ListExecutionHistory 実行のステップ単位イベント履歴を取得
 func (s *Service) ListExecutionHistory(ctx context.Context, workflowID, executionID string) ([]ExecutionHistoryInfo, error) {
-	resp, err := s.executionOp.ListHistory(ctx, v1.ListExecutionHistoryParams{ID: workflowID, ExecutionId: executionID})
+	resp, err := s.executionOp.ListHistory(ctx, v1.ListExecutionHistoriesParams{ID: workflowID, ExecutionId: executionID})
 	if err != nil {
 		return nil, err
 	}
@@ -463,7 +463,7 @@ func (s *Service) DeleteSubscription(ctx context.Context) error {
 	return s.subscriptionOp.Delete(ctx)
 }
 
-func tagNames(tags []v1.GetWorkflowOKWorkflowTagsItem) []string {
+func tagNames(tags []v1.ReadWorkflowOKWorkflowTagsItem) []string {
 	result := make([]string, 0, len(tags))
 	for _, t := range tags {
 		result = append(result, t.Name)
@@ -471,7 +471,7 @@ func tagNames(tags []v1.GetWorkflowOKWorkflowTagsItem) []string {
 	return result
 }
 
-func listWorkflowTagNames(tags []v1.ListWorkflowOKWorkflowsItemTagsItem) []string {
+func listWorkflowTagNames(tags []v1.ListWorkflowsOKWorkflowsItemTagsItem) []string {
 	result := make([]string, 0, len(tags))
 	for _, t := range tags {
 		result = append(result, t.Name)
@@ -487,10 +487,10 @@ func toCreateWorkflowReqTags(tags []string) []v1.CreateWorkflowReqTagsItem {
 	return result
 }
 
-func toUpdateWorkflowReqTags(tags []string) []v1.UpdateWorkflowReqTagsItem {
-	result := make([]v1.UpdateWorkflowReqTagsItem, 0, len(tags))
+func toUpdateWorkflowReqTags(tags []string) []v1.PatchWorkflowReqTagsItem {
+	result := make([]v1.PatchWorkflowReqTagsItem, 0, len(tags))
 	for _, t := range tags {
-		result = append(result, v1.UpdateWorkflowReqTagsItem{Name: t})
+		result = append(result, v1.PatchWorkflowReqTagsItem{Name: t})
 	}
 	return result
 }
