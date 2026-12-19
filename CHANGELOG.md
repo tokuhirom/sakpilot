@@ -1,5 +1,31 @@
 # Changelog
 
+## [v0.0.21](https://github.com/tokuhirom/sakpilot/compare/v0.0.20...v0.0.21) - 2026-12-19
+
+- chore(deps): Bump google.golang.org/grpc from 1.83.1 to 1.83.2 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/214
+- chore(deps-dev): Bump vite from 8.2.1 to 8.4.4 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/231
+- chore(deps): Bump github.com/klauspost/compress from 1.19.1 to 1.20.2 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/230
+- chore(deps): Bump github.com/go-jose/go-jose/v4 from 4.1.4 to 4.1.6 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/225
+- chore(deps): Bump react-router and react-router-dom in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/228
+- chore(deps): Bump undici from 8.10.0 to 8.12.3 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/224
+- chore(deps): コンフリクトした dependabot 更新をまとめて適用 by @tokuhirom in https://github.com/tokuhirom/sakpilot/pull/233
+- ci: tagpr を GITHUB_TOKEN で動かし、dependabot.yml を追加 by @tokuhirom in https://github.com/tokuhirom/sakpilot/pull/232
+- chore(deps): Bump actions/download-artifact from 4.3.0 to 8.0.2 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/234
+- chore(deps): Bump softprops/action-gh-release from 2.5.0 to 3.0.6 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/235
+- chore(deps): Bump reviewdog/action-actionlint from 1.69.1 to 1.85.1 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/236
+- chore(deps): Bump Songmu/tagpr from 1.11.1 to 1.22.0 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/238
+- chore(deps): Bump actions/setup-node from 4.4.0 to 7.2.0 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/239
+- chore(deps): Bump github.com/google/go-containerregistry from 0.21.9 to 0.22.1 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/240
+- chore(deps): Bump github.com/wailsapp/wails/v2 from 2.13.0 to 2.17.3 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/242
+- chore(deps-dev): Bump @testing-library/user-event from 14.6.3 to 14.6.15 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/237
+- chore(deps-dev): Bump @playwright/test from 1.62.1 to 1.66.0 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/243
+- chore(deps-dev): Bump jsdom from 30.0.1 to 31.3.0 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/245
+- chore(deps): Bump github.com/zalando/go-keyring from 0.2.8 to 0.2.9 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/244
+- chore(deps-dev): Bump @testing-library/react from 16.3.2 to 16.3.3 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/246
+- chore(deps): Bump github.com/aws/aws-sdk-go-v2/service/s3 from 1.107.0 to 1.119.1 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/247
+- chore(deps): sakumock 0.17.0 / sacloud-sdk-go v0.9.0 に移行 by @tokuhirom in https://github.com/tokuhirom/sakpilot/pull/250
+- chore(deps-dev): vitest 5 と @testing-library/jest-dom 8 に上げる by @tokuhirom in https://github.com/tokuhirom/sakpilot/pull/249
+
 ## [v0.0.20](https://github.com/tokuhirom/sakpilot/compare/v0.0.19...v0.0.20) - 2026-09-10
 - chore: sacloud-sdk-go/sakumockを最新コミットへ更新 by @tokuhirom in https://github.com/tokuhirom/sakpilot/pull/206
 - docs: upstream-issues.mdから取り込み済み項目を削除 by @tokuhirom in https://github.com/tokuhirom/sakpilot/pull/208
