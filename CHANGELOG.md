@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.0.22](https://github.com/tokuhirom/sakpilot/compare/v0.0.21...v0.0.22) - 2026-12-19
+
+- Immutable Releases に対応したリリース手順に変更する by @tokuhirom in https://github.com/tokuhirom/sakpilot/pull/253
+
 ## [v0.0.21](https://github.com/tokuhirom/sakpilot/compare/v0.0.20...v0.0.21) - 2026-12-19
 
 - chore(deps): Bump google.golang.org/grpc from 1.83.1 to 1.83.2 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/214
