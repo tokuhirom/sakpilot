@@ -1,5 +1,5 @@
 [tools]
-go = "1.25.5"
+go = "1.26.0"
 "go:github.com/wailsapp/wails/v2/cmd/wails" = "v2.13.0"
 # ObjectStorageのS3互換データプレーン(mise run demo)がsakumock経由で使う。
 # sakumock自体はversitygwを同梱しないため、PATH上に別途用意する必要がある。
