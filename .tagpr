@@ -3,3 +3,6 @@
 vPrefix = true
 releaseBranch = main
 	versionFile = frontend/package.json
+# Immutable Releases: release.yml creates the release with every asset
+# attached before publishing it, so tagpr only pushes the tag.
+release = false
