@@ -10,7 +10,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/sacloud/sacloud-sdk-go v0.9.0
 	github.com/sacloud/sakumock v0.17.0
-	github.com/wailsapp/wails/v2 v2.17.3
+	github.com/wailsapp/wails/v2 v2.17.4
 	github.com/zalando/go-keyring v0.2.9
 )
 
