@@ -2,8 +2,8 @@ git.sr.ht/~jackmordaunt/go-toast/v2 v2.0.3 h1:N3IGoHHp9pb6mj1cbXbuaSXV/UMKwmbKLf
 git.sr.ht/~jackmordaunt/go-toast/v2 v2.0.3/go.mod h1:QtOLZGz8olr4qH2vWK0QH0w0O4T9fEIjMuWpKUsH7nc=
 github.com/alecthomas/kong v1.17.0 h1:f52BVWChYMDkMkCoqkEWRuFOk/K4B5LO7xIijeLJRdk=
 github.com/alecthomas/kong v1.17.0/go.mod h1:wrlbXem1CWqUV5Vbmss5ISYhsVPkBb1Yo7YKJghju2I=
-github.com/aws/aws-sdk-go-v2 v1.51.0 h1:YgeTMmAOHJmbxHhosw6etjGEKjceZZ82MsSBeSFJSMg=
-github.com/aws/aws-sdk-go-v2 v1.51.0/go.mod h1:mqpP5DVsc4MthqzeVMC+f2KBfAnF0wJxjw5FND0SMes=
+github.com/aws/aws-sdk-go-v2 v1.51.1 h1:o3MZY/n+xd3EEGbe2gWho624rrtmNHIVAvWd6Mw0tvU=
+github.com/aws/aws-sdk-go-v2 v1.51.1/go.mod h1:ILWYzcI7WQOf7NlSivEDCPFAwKC/hQe0p/OxP0rNDvM=
 github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.0 h1:T7qt9iAqlOoYVaZMT4AN1f8Yp2o6aHpIQmEDJVMctwQ=
 github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.0/go.mod h1:z4XjcMSbYmUliI8c3ggtYupv2ovwGvNniZDwHWP0TUo=
 github.com/aws/aws-sdk-go-v2/credentials v1.21.7 h1:KtckEwHoY6AlldyiX4QAtekiL0S/AITVIYdqZnWWWcA=
@@ -24,8 +24,8 @@ github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.0 h1:2jkp+gLAc500vT
 github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.0/go.mod h1:3djBtWgWTzWxI7/MXDv+zEGz+mByFEp3iOwbz4zcw/s=
 github.com/aws/aws-sdk-go-v2/service/s3 v1.119.1 h1:2FGIOPdYXmUA2rhzlvwH/ZNpE7kz+ho6lgb+MDb8BIw=
 github.com/aws/aws-sdk-go-v2/service/s3 v1.119.1/go.mod h1:im1eICXIRrFXboR6l88SKBWrWPBTZTUF/yZay4YQtf8=
-github.com/aws/smithy-go v1.31.0 h1:3UFIb1khhlIxojO6NfH6E8OpPISTXNKYv2aYAGxOW6A=
-github.com/aws/smithy-go v1.31.0/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
+github.com/aws/smithy-go v1.31.2 h1:jJrhCt04FIToGIgaGlXMXSyT1i0UZ5jYTrQ561hCm9Y=
+github.com/aws/smithy-go v1.31.2/go.mod h1:ETKfyR6YQKD5kMM7NCLBFaL1TuQ+X9hLTHdy8IM7JTg=
 github.com/benbjohnson/clock v1.3.5 h1:VvXlSJBzZpA/zum6Sj74hxwYI2DIxRWuNIoXAzHZz5o=
 github.com/benbjohnson/clock v1.3.5/go.mod h1:J11/hYXuz8f4ySSvYwY0FKfm+ezbsZBKZxNJlLklBHA=
 github.com/bep/debounce v1.2.1 h1:v67fRdBA9UQu2NhLFXrSg0Brw7CexQekrBwDMM8bzeY=
