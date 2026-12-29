@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.0.22](https://github.com/tokuhirom/sakpilot/compare/v0.0.21...v0.0.22) - 2026-12-29
+
+- Immutable Releases に対応したリリース手順に変更する by @tokuhirom in https://github.com/tokuhirom/sakpilot/pull/253
+- chore(deps): Bump softprops/action-gh-release from 3.0.6 to 3.1.0 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/255
+- chore(deps): Bump actions/setup-go from 5.6.0 to 7.1.0 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/256
+- chore(deps-dev): Bump @playwright/test from 1.66.0 to 1.66.1 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/257
+- chore(deps): Bump golangci/golangci-lint-action from 9.2.0 to 10.0.0 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/258
+- chore(deps): Bump actions/upload-artifact from 4.6.2 to 7.0.2 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/259
+- chore(deps): Bump actions/checkout from 4.3.1 to 7.0.1 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/260
+- chore(deps-dev): Bump typescript from 7.0.2 to 7.1.2 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/261
+- chore(deps-dev): Bump @vitejs/plugin-react from 6.0.5 to 6.3.1 in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/264
+- chore(deps): Bump github.com/aws/aws-sdk-go-v2/credentials from 1.21.7 to 1.22.2 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/265
+- chore(deps): Bump github.com/wailsapp/wails/v2 from 2.17.3 to 2.17.4 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/267
+- chore(deps): Bump github.com/sacloud/sacloud-sdk-go from 0.9.0 to 0.10.0 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/268
+- chore(deps): Bump react-dom and @types/react-dom in /frontend by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/263
+- chore(deps): Bump github.com/aws/aws-sdk-go-v2/service/s3 from 1.119.1 to 1.119.3 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/266
+
 ## [v0.0.21](https://github.com/tokuhirom/sakpilot/compare/v0.0.20...v0.0.21) - 2026-12-19
 
 - chore(deps): Bump google.golang.org/grpc from 1.83.1 to 1.83.2 by @dependabot[bot] in https://github.com/tokuhirom/sakpilot/pull/214
